@@ -5,7 +5,7 @@ extends Control
 ## Atividade interativa Point & Click dos 8 itens do laboratório (sem drag & drop),
 ## com monólogo da Hidra em SpeechBubble e ficha explicativa única no BaseModal (LAB_CLEAN).
 
-const NEXT_SCENE: String = "res://scenes/world/world.tscn"
+const NEXT_SCENE: String = "res://scenes/intro/classroom_spill_intro.tscn"
 const BASE_MODAL_SCENE: PackedScene = preload("res://scenes/ui/components/base_modal.tscn")
 
 const LAB_BG: Texture2D = preload("res://assets/sprites/intro/lab_equipment/lab_equipment_bg.png")
