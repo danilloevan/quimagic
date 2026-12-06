@@ -3,7 +3,6 @@
 ## Mandatory Operating Rules
 
 - **Clarify First:** If you have any questions ask me first. Do not assume or infer any ambiguity or unclear instructions.
-- **Assess Impact:** Before making changes examine the blast radius (check affected `.gd` scripts, `.tscn` scenes, node paths, signals, and autoloads before modifying code).
 
 ## Project Overview
 

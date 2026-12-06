@@ -134,6 +134,18 @@ const SPEAKER_PROFILES: Dictionary = {
 		"badge_border": Color("#A21CAF"),
 		"badge_text": Color("#701A75"),
 	},
+	"student_1": {
+		"name": "Aluno 1",
+		"badge_bg": Color("#FEF3C7"),
+		"badge_border": Color("#D97706"),
+		"badge_text": Color("#92400E"),
+	},
+	"student_2": {
+		"name": "Aluno 2",
+		"badge_bg": Color("#DCFCE7"),
+		"badge_border": Color("#0D9488"),
+		"badge_text": Color("#115E59"),
+	},
 	"default": {
 		"name": "",
 		"badge_bg": Color("#F3F4F6"),
