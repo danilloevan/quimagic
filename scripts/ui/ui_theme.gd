@@ -86,8 +86,8 @@ const SPEAKER_PROFILES: Dictionary = {
 		"badge_border": Color("#C82576"),
 		"badge_text": Color("#A81860"),
 	},
-	"hidro": {
-		"name": "Hidro",
+	"hidra": {
+		"name": "Hidra",
 		"badge_bg": Color("#E4F2FF"),
 		"badge_border": Color("#1D63DC"),
 		"badge_text": Color("#154BB0"),

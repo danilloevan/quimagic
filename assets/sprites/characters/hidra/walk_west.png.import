@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c138sbs3wkirw"
-path="res://.godot/imported/walk_east.png-815e23d4566f9e9aa218cd6946d80a1f.ctex"
+uid="uid://cue7courgegt7"
+path="res://.godot/imported/walk_west.png-0174985d6aa9230c2674b924762337ed.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/characters/hidro/walk_east.png"
-dest_files=["res://.godot/imported/walk_east.png-815e23d4566f9e9aa218cd6946d80a1f.ctex"]
+source_file="res://assets/sprites/characters/hidra/walk_west.png"
+dest_files=["res://.godot/imported/walk_west.png-0174985d6aa9230c2674b924762337ed.ctex"]
 
 [params]
 

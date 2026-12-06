@@ -1,7 +1,7 @@
 class_name Player
 extends CharacterBody2D
 
-## Personagem jogável (Hidro): movimento top-down e animações em 8 direções (WASD / setas).
+## Personagem jogável (Hidra): movimento top-down e animações em 8 direções (WASD / setas).
 
 @export var move_speed: float = 85.0
 ## Aceleração/desaceleração (px/s²) — deixa o movimento suave sem perder resposta
