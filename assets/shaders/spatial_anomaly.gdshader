@@ -8,6 +8,7 @@ uniform vec2 hidra_uv = vec2(0.445, 0.56);
 uniform vec2 miriam_uv = vec2(0.925, 0.42);
 uniform vec2 viewport_aspect = vec2(1.7778, 1.0);
 uniform vec4 glow_tint : source_color = vec4(1.0, 0.48, 0.10, 1.0);
+uniform float single_focus : hint_range(0.0, 1.0) = 0.0;
 
 float segment_distance(vec2 p, vec2 a, vec2 b) {
 	vec2 ab = b - a;
@@ -19,6 +20,36 @@ float segment_distance(vec2 p, vec2 a, vec2 b) {
 void fragment() {
 	if (intensity <= 0.001) {
 		COLOR = vec4(0.0, 0.0, 0.0, 0.0);
+	} else if (single_focus > 0.5) {
+		vec2 p = SCREEN_UV * viewport_aspect;
+		vec2 c_hidra = hidra_uv * viewport_aspect;
+		vec2 d_h = p - c_hidra;
+		float dist_h = length(d_h);
+
+		float radius_h = mix(0.18, 0.32, convergence);
+		float field = smoothstep(radius_h, 0.0, dist_h);
+
+		float t = TIME * (3.6 + convergence * 3.4);
+		float wave_h = sin(dist_h * 38.0 - t * 2.5) * field;
+
+		vec2 dir_h = d_h / max(dist_h, 0.001);
+		vec2 swirl_h = vec2(-dir_h.y, dir_h.x) * field * (0.016 + 0.028 * convergence);
+		vec2 ripple_offset = dir_h * wave_h * (0.012 + 0.016 * convergence);
+		vec2 total_offset = (ripple_offset + swirl_h) * intensity;
+		vec2 displaced_uv = clamp(SCREEN_UV + total_offset, vec2(0.002), vec2(0.998));
+
+		vec2 chroma = total_offset * (0.40 + 0.55 * convergence);
+		float r = texture(screen_texture, clamp(displaced_uv + chroma, vec2(0.002), vec2(0.998))).r;
+		float g = texture(screen_texture, displaced_uv).g;
+		float b = texture(screen_texture, clamp(displaced_uv - chroma, vec2(0.002), vec2(0.998))).b;
+		vec3 warped_rgb = vec3(r, g, b);
+
+		float ring_h = smoothstep(0.04, 0.35, field) * (1.0 - smoothstep(0.55, 0.98, field));
+		float glow = clamp(ring_h * 0.85 + field * convergence * 0.55, 0.0, 1.0);
+		vec3 final_rgb = mix(warped_rgb, glow_tint.rgb * 1.25, glow * intensity * (0.42 + 0.44 * convergence));
+
+		float alpha = smoothstep(0.02, 0.22, field) * intensity;
+		COLOR = vec4(final_rgb, alpha);
 	} else {
 		vec2 p = SCREEN_UV * viewport_aspect;
 		vec2 c_hidra = hidra_uv * viewport_aspect;
