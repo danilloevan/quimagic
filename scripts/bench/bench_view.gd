@@ -7,7 +7,7 @@ const CauldronDropZone = preload("res://scripts/bench/cauldron_drop_zone.gd")
 const CauldronFX = preload("res://scripts/bench/cauldron_fx.gd")
 const DiscoveryCard = preload("res://scripts/bench/discovery_card.gd")
 const FurnaceLever = preload("res://scripts/bench/furnace_lever.gd")
-const PIXEL_FONT := preload("res://assets/fonts/PixelifySans-Bold.ttf")
+const BASE_MODAL_SCENE: PackedScene = preload("res://scenes/ui/components/base_modal.tscn")
 
 ## Visão em Primeira Pessoa da Bancada de Alquimia / Síntese Química de Mendeleev.
 ## Inclui Caldeirão procedural, Termômetro lateral, Alavanca contínua do Forno
@@ -31,7 +31,7 @@ var _fx: CauldronFX
 var _drop_zone: CauldronDropZone
 var _furnace_lever: FurnaceLever
 var _card_modal: DiscoveryCard
-var _grimoire_modal: Control
+var _grimoire_modal: BaseModal
 
 # Elementos de UI
 var _reservoirs_container: HBoxContainer
@@ -63,9 +63,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if _grimoire_modal and _grimoire_modal.visible and event.keycode == KEY_ESCAPE:
-			_grimoire_modal.visible = false
-			get_viewport().set_input_as_handled()
+		if _grimoire_modal and _grimoire_modal.is_open():
+			if event.keycode == KEY_ESCAPE:
+				_grimoire_modal.close_modal()
+				get_viewport().set_input_as_handled()
+			return
+		if _card_modal and _card_modal.visible:
 			return
 		if event.keycode == KEY_B or event.keycode == KEY_ESCAPE:
 			close_bench()
@@ -111,7 +114,7 @@ func close_bench() -> void:
 	# Ao fechar, se houver reagentes no caldeirão, devolve ao inventário para não perder itens
 	_return_all_to_inventory()
 	if _grimoire_modal:
-		_grimoire_modal.visible = false
+		_grimoire_modal.close_modal(true)
 	visible = false
 	closed.emit()
 
@@ -170,8 +173,8 @@ func _build_ui() -> void:
 
 
 func _apply_pixel_font(ctrl: Control, font_size: int, col: Color = Color.WHITE) -> void:
-	if PIXEL_FONT:
-		ctrl.add_theme_font_override("font", PIXEL_FONT)
+	if UITheme.PIXEL_FONT:
+		ctrl.add_theme_font_override("font", UITheme.PIXEL_FONT)
 	ctrl.add_theme_font_size_override("font_size", font_size)
 	if ctrl is Label:
 		(ctrl as Label).add_theme_color_override("font_color", col)
@@ -250,7 +253,7 @@ func _build_header() -> void:
 	grim_style.set_border_width_all(2)
 	grim_style.border_color = GOLD
 	grimoire_btn.add_theme_stylebox_override("normal", grim_style)
-	grimoire_btn.pressed.connect(func() -> void: _grimoire_modal.visible = true)
+	grimoire_btn.pressed.connect(_open_grimoire)
 	hbox.add_child(grimoire_btn)
 
 	var close_btn := Button.new()
@@ -467,50 +470,16 @@ func _build_bench_shelf() -> void:
 
 
 func _build_grimoire_modal() -> void:
-	_grimoire_modal = ColorRect.new()
-	_grimoire_modal.color = Color(0.04, 0.02, 0.08, 0.80)
-	_grimoire_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_grimoire_modal.visible = false
+	_grimoire_modal = BASE_MODAL_SCENE.instantiate() as BaseModal
+	_grimoire_modal.name = "GrimoireModal"
+	_grimoire_modal.preset = UITheme.WindowPreset.PARCHMENT_INFO
 	_root_control.add_child(_grimoire_modal)
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_grimoire_modal.add_child(center)
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(640, 440)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.89, 0.76, 0.56)
-	style.border_color = Color(0.32, 0.18, 0.09)
-	style.set_border_width_all(6)
-	style.set_corner_radius_all(12)
-	panel.add_theme_stylebox_override("panel", style)
-	center.add_child(panel)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 22)
-	margin.add_theme_constant_override("margin_bottom", 22)
-	panel.add_child(margin)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 14)
-	margin.add_child(vbox)
-
-	var title := Label.new()
-	title.text = "📖 GRIMÓRIO DE MENDELEEV — FÓRMULAS & FORNO"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_apply_pixel_font(title, 22, Color(0.28, 0.12, 0.48))
-	vbox.add_child(title)
-
-	var body := RichTextLabel.new()
-	body.bbcode_enabled = true
-	body.fit_content = true
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_font_size_override("normal_font_size", 15)
-	body.add_theme_color_override("default_color", Color(0.16, 0.09, 0.04))
-	body.text = (
+	_grimoire_modal.set_min_panel_size(Vector2(640, 440))
+	_grimoire_modal.set_title_font_size(22)
+	_grimoire_modal.set_body_font_size(15)
+	_grimoire_modal.set_header("📖 GRIMÓRIO DE MENDELEEV — FÓRMULAS & FORNO")
+	_grimoire_modal.set_body_bbcode(
 		"[b]1. Controle da Alavanca do Forno (Fogo e Gelo):[/b]\n" +
 		"• [b]Aquecer (Subir Alavanca 🔥):[/b] Quanto mais alto, mais forte o fogo e maior a temperatura no termômetro.\n" +
 		"• [b]Apagar (Centro ⭕):[/b] Diminuindo o calor, o fogo vai se apagando até restarem apenas brasas.\n" +
@@ -523,22 +492,12 @@ func _build_grimoire_modal() -> void:
 		"• Coloque [b]H₂O[/b] no caldeirão e use [b]Gelo ❄️[/b] para ver a [i]Solidificação[/i] ou [b]Fogo Forte 🔥[/b] para ver a [i]Vaporização[/i]!\n" +
 		"• [b]⚠️ Perigo Exotérmico:[/b] Nunca aqueça Sódio ([b]Na[/b]) + Água ([b]H₂O[/b]) em fogo alto! Use [b]Gelo ❄️[/b] para conter o calor."
 	)
-	vbox.add_child(body)
+	_grimoire_modal.add_action("Fechar Grimório", Callable(), true, Vector2(190, 42), 16)
 
-	var close_grim := Button.new()
-	close_grim.text = "Fechar Grimório"
-	close_grim.custom_minimum_size = Vector2(180, 42)
-	close_grim.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close_grim.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_apply_pixel_font(close_grim, 16, Color(0.28, 0.12, 0.48))
-	var close_s := StyleBoxFlat.new()
-	close_s.bg_color = Color.WHITE
-	close_s.border_color = Color.BLACK
-	close_s.set_border_width_all(3)
-	close_s.set_corner_radius_all(8)
-	close_grim.add_theme_stylebox_override("normal", close_s)
-	close_grim.pressed.connect(func() -> void: _grimoire_modal.visible = false)
-	vbox.add_child(close_grim)
+
+func _open_grimoire() -> void:
+	if _grimoire_modal:
+		_grimoire_modal.open_modal(true)
 
 
 func _on_grant_test_samples() -> void:

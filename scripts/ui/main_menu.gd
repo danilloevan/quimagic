@@ -1,20 +1,18 @@
 class_name MainMenu
 extends Control
 
-## Tela Inicial (Home) — Rework alinhado ao protótipo interativo do Genially (Decisão 001).
-## Apresenta os 4 botões principais à esquerda (Jogar, Continuar, Créditos, Sair)
-## e os 2 botões circulares superiores à direita (Configurações e Como Jogar),
-## todos com microinterações suaves de escala (pivô central) e transição cromática.
+## Tela Inicial (Home) — Rework alinhado ao protótipo interativo do Genially (Decisão 001)
+## e refatorado sobre a arquitetura reutilizável de modais e temas (Decisão 003).
 
-const CLASSROOM_INTRO_SCENE := "res://scenes/intro/classroom_intro.tscn"
-const WORLD_SCENE := "res://scenes/world/world.tscn"
+const CLASSROOM_INTRO_SCENE: String = "res://scenes/intro/classroom_intro.tscn"
+const WORLD_SCENE: String = "res://scenes/world/world.tscn"
 
-const PIXEL_FONT := preload("res://assets/fonts/PixelifySans-Bold.ttf")
-const TITLE_BG := preload("res://assets/sprites/intro/title_screen_bg.png")
-const ICON_SETTINGS := preload("res://assets/sprites/intro/icon_settings.svg")
-const ICON_QUESTION := preload("res://assets/sprites/intro/icon_question_mark.svg")
+const BASE_MODAL_SCENE: PackedScene = preload("res://scenes/ui/components/base_modal.tscn")
+const TITLE_BG: Texture2D = preload("res://assets/sprites/intro/title_screen_bg.png")
+const ICON_SETTINGS: Texture2D = preload("res://assets/sprites/intro/icon_settings.svg")
+const ICON_QUESTION: Texture2D = preload("res://assets/sprites/intro/icon_question_mark.svg")
 
-# Paleta extraída diretamente do protótipo Genially
+# Paleta extraída diretamente do protótipo Genially (Decisão 001)
 const COLOR_BTN_NORMAL_BG := Color("#ede8ff")
 const COLOR_BTN_NORMAL_BORDER := Color("#b89eff")
 const COLOR_BTN_PRIMARY_HOVER_BG := Color("#ffffff")
@@ -26,26 +24,16 @@ const COLOR_BTN_TEXT := Color("#221344")
 const COLOR_ICON_NORMAL_BG := Color("#7b00b0")
 const COLOR_ICON_HOVER_BG := Color("#a21ee0")
 
-const HOVER_DURATION := 0.14
-const PRESS_DURATION := 0.07
-
 var _ui_layer: Control
-var _modal_overlay: ColorRect
-var _modal_panel: PanelContainer
-var _modal_title: Label
-var _modal_body: RichTextLabel
-var _active_tweens: Dictionary = {}
+var _modal: BaseModal
 var _is_transitioning: bool = false
+
+var _menu_btn_styles: Dictionary = {}
+var _circle_btn_styles: Dictionary = {}
 
 
 func _ready() -> void:
 	_build_ui()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if _modal_overlay and _modal_overlay.visible and event.is_action_pressed("ui_cancel"):
-		_hide_modal()
-		get_viewport().set_input_as_handled()
 
 
 func _build_ui() -> void:
@@ -71,7 +59,7 @@ func _build_ui() -> void:
 	_ui_layer = safe_frame
 
 	# Coluna esquerda com os 4 botões do rework (sem duplicidade de Opções)
-	var buttons_data := [
+	var buttons_data: Array[Dictionary] = [
 		{
 			"name": "PlayButton",
 			"text": "Jogar",
@@ -103,17 +91,17 @@ func _build_ui() -> void:
 	]
 
 	for b_info: Dictionary in buttons_data:
-		var btn := _create_menu_button(
-			b_info["name"],
-			b_info["text"],
-			b_info["rect"],
-			b_info["is_primary"]
-		)
-		btn.pressed.connect(b_info["action"])
+		var b_name: String = String(b_info["name"])
+		var b_text: String = String(b_info["text"])
+		var b_rect: Rect2 = b_info["rect"] as Rect2
+		var b_primary: bool = bool(b_info["is_primary"])
+		var b_action: Callable = b_info["action"] as Callable
+		var btn: Button = _create_menu_button(b_name, b_text, b_rect, b_primary)
+		btn.pressed.connect(b_action)
 		_ui_layer.add_child(btn)
 
 	# Botões circulares roxos com borda branca no canto superior direito
-	var settings_btn := _create_circle_icon_button(
+	var settings_btn: Button = _create_circle_icon_button(
 		"SettingsButton",
 		ICON_SETTINGS,
 		Rect2(1042, 54, 52, 52),
@@ -123,7 +111,7 @@ func _build_ui() -> void:
 	settings_btn.pressed.connect(_on_options_pressed)
 	_ui_layer.add_child(settings_btn)
 
-	var help_btn := _create_circle_icon_button(
+	var help_btn: Button = _create_circle_icon_button(
 		"HelpButton",
 		ICON_QUESTION,
 		Rect2(1132, 54, 52, 52),
@@ -133,7 +121,9 @@ func _build_ui() -> void:
 	help_btn.pressed.connect(_on_help_pressed)
 	_ui_layer.add_child(help_btn)
 
-	_build_modal()
+	_modal = BASE_MODAL_SCENE.instantiate() as BaseModal
+	_modal.preset = UITheme.WindowPreset.ALCHEMICAL_PURPLE
+	add_child(_modal)
 
 
 func _create_menu_button(node_name: String, label_text: String, rect: Rect2, is_primary: bool) -> Button:
@@ -142,57 +132,24 @@ func _create_menu_button(node_name: String, label_text: String, rect: Rect2, is_
 	btn.text = label_text
 	btn.position = rect.position
 	btn.size = rect.size
-	btn.pivot_offset = rect.size * 0.5
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.focus_mode = Control.FOCUS_NONE
 
-	btn.add_theme_font_override("font", PIXEL_FONT)
+	btn.add_theme_font_override("font", UITheme.PIXEL_FONT)
 	btn.add_theme_font_size_override("font_size", 32)
 	btn.add_theme_color_override("font_color", COLOR_BTN_TEXT)
 	btn.add_theme_color_override("font_hover_color", COLOR_BTN_TEXT)
 	btn.add_theme_color_override("font_pressed_color", COLOR_BTN_TEXT)
 	btn.add_theme_color_override("font_focus_color", COLOR_BTN_TEXT)
 
-	var style := StyleBoxFlat.new()
-	style.bg_color = COLOR_BTN_NORMAL_BG
-	style.border_color = COLOR_BTN_NORMAL_BORDER
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(12)
-	style.shadow_color = Color(0.08, 0.02, 0.18, 0.28)
-	style.shadow_size = 4
-	style.shadow_offset = Vector2(0, 3)
+	var styles: Dictionary = _get_menu_button_styles(is_primary)
+	var normal_style: StyleBoxFlat = styles["normal"] as StyleBoxFlat
+	var hover_style: StyleBoxFlat = styles["hover"] as StyleBoxFlat
 
-	btn.add_theme_stylebox_override("normal", style)
-	btn.add_theme_stylebox_override("hover", style)
-	btn.add_theme_stylebox_override("pressed", style)
-	btn.add_theme_stylebox_override("focus", style)
+	btn.add_theme_stylebox_override("normal", normal_style)
+	btn.add_theme_stylebox_override("hover", hover_style)
+	btn.add_theme_stylebox_override("pressed", hover_style)
+	btn.add_theme_stylebox_override("focus", normal_style)
 
-	var hover_bg := COLOR_BTN_PRIMARY_HOVER_BG if is_primary else COLOR_BTN_SECONDARY_HOVER_BG
-	var hover_border := COLOR_BTN_PRIMARY_HOVER_BORDER if is_primary else COLOR_BTN_SECONDARY_HOVER_BORDER
-	var hover_shadow := Color(1.0, 1.0, 1.0, 0.35) if is_primary else Color(0.05, 0.02, 0.12, 0.42)
-
-	btn.mouse_entered.connect(func() -> void:
-		_animate_button_state(btn, style, Vector2(1.08, 1.08), hover_bg, hover_border, hover_shadow, HOVER_DURATION)
-	)
-	btn.mouse_exited.connect(func() -> void:
-		_animate_button_state(
-			btn,
-			style,
-			Vector2.ONE,
-			COLOR_BTN_NORMAL_BG,
-			COLOR_BTN_NORMAL_BORDER,
-			Color(0.08, 0.02, 0.18, 0.28),
-			HOVER_DURATION
-		)
-	)
-	btn.button_down.connect(func() -> void:
-		_animate_scale_only(btn, Vector2(0.96, 0.96), PRESS_DURATION)
-	)
-	btn.button_up.connect(func() -> void:
-		var target_scale := Vector2(1.08, 1.08) if btn.is_hovered() else Vector2.ONE
-		_animate_scale_only(btn, target_scale, PRESS_DURATION)
-	)
-
+	UITheme.apply_button_juiciness(btn, 1.08, 0.96, Color.WHITE)
 	return btn
 
 
@@ -207,27 +164,17 @@ func _create_circle_icon_button(
 	btn.name = node_name
 	btn.position = rect.position
 	btn.size = rect.size
-	btn.pivot_offset = rect.size * 0.5
 	btn.tooltip_text = tooltip
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.focus_mode = Control.FOCUS_NONE
 
-	var radius := int(round(rect.size.x * 0.5))
-	var style := StyleBoxFlat.new()
-	style.bg_color = COLOR_ICON_NORMAL_BG
-	style.border_color = Color.WHITE
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(radius)
-	style.anti_aliasing = true
-	style.anti_aliasing_size = 1.0
-	style.shadow_color = Color(0.06, 0.0, 0.14, 0.35)
-	style.shadow_size = 4
-	style.shadow_offset = Vector2(0, 2)
+	var radius: int = int(round(rect.size.x * 0.5))
+	var styles: Dictionary = _get_circle_button_styles(radius)
+	var normal_style: StyleBoxFlat = styles["normal"] as StyleBoxFlat
+	var hover_style: StyleBoxFlat = styles["hover"] as StyleBoxFlat
 
-	btn.add_theme_stylebox_override("normal", style)
-	btn.add_theme_stylebox_override("hover", style)
-	btn.add_theme_stylebox_override("pressed", style)
-	btn.add_theme_stylebox_override("focus", style)
+	btn.add_theme_stylebox_override("normal", normal_style)
+	btn.add_theme_stylebox_override("hover", hover_style)
+	btn.add_theme_stylebox_override("pressed", hover_style)
+	btn.add_theme_stylebox_override("focus", normal_style)
 
 	var icon_rect := TextureRect.new()
 	icon_rect.texture = icon_tex
@@ -238,152 +185,86 @@ func _create_circle_icon_button(
 	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(icon_rect)
 
-	btn.mouse_entered.connect(func() -> void:
-		_animate_button_state(
-			btn,
-			style,
-			Vector2(1.12, 1.12),
-			COLOR_ICON_HOVER_BG,
-			Color.WHITE,
-			Color(0.85, 0.45, 1.0, 0.45),
-			HOVER_DURATION
-		)
-	)
-	btn.mouse_exited.connect(func() -> void:
-		_animate_button_state(
-			btn,
-			style,
-			Vector2.ONE,
-			COLOR_ICON_NORMAL_BG,
-			Color.WHITE,
-			Color(0.06, 0.0, 0.14, 0.35),
-			HOVER_DURATION
-		)
-	)
-	btn.button_down.connect(func() -> void:
-		_animate_scale_only(btn, Vector2(0.94, 0.94), PRESS_DURATION)
-	)
-	btn.button_up.connect(func() -> void:
-		var target_scale := Vector2(1.12, 1.12) if btn.is_hovered() else Vector2.ONE
-		_animate_scale_only(btn, target_scale, PRESS_DURATION)
-	)
-
+	UITheme.apply_button_juiciness(btn, 1.12, 0.94, Color.WHITE)
 	return btn
 
 
-func _animate_button_state(
-	btn: Control,
-	style: StyleBoxFlat,
-	target_scale: Vector2,
-	target_bg: Color,
-	target_border: Color,
-	target_shadow: Color,
-	duration: float
-) -> void:
-	_kill_button_tween(btn)
-	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(btn, "scale", target_scale, duration)
-	tw.tween_property(style, "bg_color", target_bg, duration)
-	tw.tween_property(style, "border_color", target_border, duration)
-	tw.tween_property(style, "shadow_color", target_shadow, duration)
-	_active_tweens[btn.get_instance_id()] = tw
+func _get_menu_button_styles(is_primary: bool) -> Dictionary:
+	var key: String = "primary" if is_primary else "secondary"
+	if _menu_btn_styles.has(key):
+		return _menu_btn_styles[key]
+
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = COLOR_BTN_NORMAL_BG
+	normal.border_color = COLOR_BTN_NORMAL_BORDER
+	normal.set_border_width_all(3)
+	normal.set_corner_radius_all(12)
+	normal.shadow_color = Color(0.08, 0.02, 0.18, 0.28)
+	normal.shadow_size = 4
+	normal.shadow_offset = Vector2(0, 3)
+
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = COLOR_BTN_PRIMARY_HOVER_BG if is_primary else COLOR_BTN_SECONDARY_HOVER_BG
+	hover.border_color = COLOR_BTN_PRIMARY_HOVER_BORDER if is_primary else COLOR_BTN_SECONDARY_HOVER_BORDER
+	hover.set_border_width_all(3)
+	hover.set_corner_radius_all(12)
+	hover.shadow_color = Color(1.0, 1.0, 1.0, 0.35) if is_primary else Color(0.05, 0.02, 0.12, 0.42)
+	hover.shadow_size = 4
+	hover.shadow_offset = Vector2(0, 3)
+
+	var entry: Dictionary = {"normal": normal, "hover": hover}
+	_menu_btn_styles[key] = entry
+	return entry
 
 
-func _animate_scale_only(btn: Control, target_scale: Vector2, duration: float) -> void:
-	_kill_button_tween(btn)
-	var tw := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(btn, "scale", target_scale, duration)
-	_active_tweens[btn.get_instance_id()] = tw
+func _get_circle_button_styles(radius: int) -> Dictionary:
+	if _circle_btn_styles.has(radius):
+		return _circle_btn_styles[radius]
 
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = COLOR_ICON_NORMAL_BG
+	normal.border_color = Color.WHITE
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(radius)
+	normal.anti_aliasing = true
+	normal.anti_aliasing_size = 1.0
+	normal.shadow_color = Color(0.06, 0.0, 0.14, 0.35)
+	normal.shadow_size = 4
+	normal.shadow_offset = Vector2(0, 2)
 
-func _kill_button_tween(btn: Control) -> void:
-	var id := btn.get_instance_id()
-	if _active_tweens.has(id):
-		var old_tw: Tween = _active_tweens[id]
-		if old_tw and old_tw.is_valid():
-			old_tw.kill()
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = COLOR_ICON_HOVER_BG
+	hover.border_color = Color.WHITE
+	hover.set_border_width_all(2)
+	hover.set_corner_radius_all(radius)
+	hover.anti_aliasing = true
+	hover.anti_aliasing_size = 1.0
+	hover.shadow_color = Color(0.85, 0.45, 1.0, 0.45)
+	hover.shadow_size = 4
+	hover.shadow_offset = Vector2(0, 2)
 
-
-func _build_modal() -> void:
-	_modal_overlay = ColorRect.new()
-	_modal_overlay.name = "ModalOverlay"
-	_modal_overlay.color = Color(0.05, 0.02, 0.10, 0.80)
-	_modal_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_modal_overlay.visible = false
-	_modal_overlay.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			_hide_modal()
-	)
-	add_child(_modal_overlay)
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_modal_overlay.add_child(center)
-
-	_modal_panel = PanelContainer.new()
-	_modal_panel.custom_minimum_size = Vector2(580, 350)
-	_modal_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#1e1038")
-	style.border_color = COLOR_BTN_NORMAL_BORDER
-	style.set_border_width_all(4)
-	style.set_corner_radius_all(14)
-	style.shadow_color = Color(0.0, 0.0, 0.0, 0.5)
-	style.shadow_size = 14
-	_modal_panel.add_theme_stylebox_override("panel", style)
-	center.add_child(_modal_panel)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 30)
-	margin.add_theme_constant_override("margin_right", 30)
-	margin.add_theme_constant_override("margin_top", 24)
-	margin.add_theme_constant_override("margin_bottom", 24)
-	_modal_panel.add_child(margin)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 18)
-	margin.add_child(vbox)
-
-	_modal_title = Label.new()
-	_modal_title.add_theme_font_override("font", PIXEL_FONT)
-	_modal_title.add_theme_font_size_override("font_size", 32)
-	_modal_title.add_theme_color_override("font_color", Color("#ffd84d"))
-	_modal_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(_modal_title)
-
-	_modal_body = RichTextLabel.new()
-	_modal_body.bbcode_enabled = true
-	_modal_body.fit_content = true
-	_modal_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_modal_body.add_theme_font_size_override("normal_font_size", 18)
-	_modal_body.add_theme_font_size_override("bold_font_size", 18)
-	_modal_body.add_theme_font_size_override("italics_font_size", 17)
-	_modal_body.add_theme_color_override("default_color", COLOR_BTN_NORMAL_BG)
-	vbox.add_child(_modal_body)
-
-	var close_btn := _create_menu_button("ModalCloseButton", "Fechar", Rect2(0, 0, 180, 48), true)
-	close_btn.custom_minimum_size = Vector2(180, 48)
-	close_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close_btn.resized.connect(func() -> void: close_btn.pivot_offset = close_btn.size * 0.5)
-	close_btn.pressed.connect(_hide_modal)
-	vbox.add_child(close_btn)
+	var entry: Dictionary = {"normal": normal, "hover": hover}
+	_circle_btn_styles[radius] = entry
+	return entry
 
 
 func _show_modal(title: String, bbcode_text: String) -> void:
-	_modal_title.text = title
-	_modal_body.text = bbcode_text
-	_modal_overlay.visible = true
-	_modal_panel.pivot_offset = _modal_panel.size * 0.5
-	_modal_panel.scale = Vector2(0.92, 0.92)
-	_modal_overlay.modulate.a = 0.0
-	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_modal_overlay, "modulate:a", 1.0, 0.14)
-	tw.tween_property(_modal_panel, "scale", Vector2.ONE, 0.16)
-
-
-func _hide_modal() -> void:
-	_modal_overlay.visible = false
+	_modal.show_info({
+		"preset": UITheme.WindowPreset.ALCHEMICAL_PURPLE,
+		"min_size": Vector2(580, 350),
+		"title": title,
+		"title_font_size": 32,
+		"body_font_size": 18,
+		"bbcode": bbcode_text,
+		"actions": [
+			{
+				"text": "Fechar",
+				"primary": true,
+				"min_size": Vector2(180, 48),
+				"font_size": 24,
+			},
+		],
+	})
 
 
 func _on_play_pressed() -> void:

@@ -1,0 +1,51 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/speech_bubble.gd" id="1_speech_bubble"]
+
+[node name="SpeechBubble" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+offset_right = 460.0
+offset_bottom = 140.0
+mouse_default_cursor_shape = 2
+script = ExtResource("1_speech_bubble")
+
+[node name="TailBorder" type="Polygon2D" parent="."]
+color = Color(0.0784314, 0.0627451, 0.12549, 1)
+
+[node name="BubblePanel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_default_cursor_shape = 2
+
+[node name="TailFill" type="Polygon2D" parent="."]
+color = Color(1, 1, 1, 1)
+
+[node name="SpeakerBadge" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 12.0
+mouse_filter = 2
+
+[node name="SpeakerLabel" type="Label" parent="SpeakerBadge"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="DialogueText" type="RichTextLabel" parent="."]
+layout_mode = 0
+offset_left = 22.0
+offset_top = 48.0
+offset_right = 438.0
+offset_bottom = 128.0
+mouse_filter = 2
+bbcode_enabled = true
+scroll_active = false
+
+[node name="ContinueChevron" type="Polygon2D" parent="."]
+visible = false
+polygon = PackedVector2Array(0, 0, 14, 0, 7, 9)
