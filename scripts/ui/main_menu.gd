@@ -303,7 +303,7 @@ func _on_help_pressed() -> void:
 	_show_modal(
 		"Como Jogar",
 		"1. [b]Sala de Aula:[/b] Acompanhe a conversa entre a Professora Miriam e a Hidra sobre a molécula da Água ([b]H₂O[/b]) e as regras de segurança usando [b]Próximo[/b] ou o modo [b]Play (▶)[/b].\n\n" +
-		"2. [b]Laboratório de Vidrarias:[/b] Arraste cada vidraria até o seu nome correspondente na bancada para descobrir sua função real e clique nos itens posicionados para revisar.\n\n" +
+		"2. [b]Laboratório de Vidrarias e Equipamentos:[/b] Arraste cada vidraria até o seu nome correspondente na bancada e depois clique nos EPIs, equipamentos e reagentes com a Hidra para descobrir suas funções e cuidados de segurança.\n\n" +
 		"3. [b]Exploração e Alquimia:[/b] Colete Hidrogênio ([b]H[/b]) e Oxigênio ([b]O[/b]) pelo mapa e pressione [b][B][/b] para sintetizar Água ([b]H₂O[/b]) no caldeirão!"
 	)
 
