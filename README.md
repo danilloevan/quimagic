@@ -2,15 +2,15 @@
 
 > 🧪 *Onde a magia da alquimia encontra o poder da química!*
 
-**Quimagic** é um protótipo de jogo educativo e de aventura desenvolvido na **Godot Engine 4**, que une narrativa fantasiosa com aprendizado prático de química. Acompanhe **Hidro** em uma jornada para ajudar o velho mago **Mendeleev** a reconstruir o conhecimento da Tabela Periódica e enfrentar as barreiras impostas pelo tirano radioativo **Ur-Novem Duo**.
+**Quimagic** é um protótipo de jogo educativo e de aventura desenvolvido na **Godot Engine 4**, que une narrativa fantasiosa com aprendizado prático de química. Acompanhe **Hidra** em uma jornada para ajudar o velho mago **Mendeleev** a reconstruir o conhecimento da Tabela Periódica e enfrentar as barreiras impostas pelo tirano radioativo **Ur-Novem Duo**.
 
 ---
 
 ## 📜 A História
 
-Durante uma demonstração com Ácido Nítrico em sala de aula, a curiosidade de **Hidro** a leva para perto demais da capela de exaustão. Uma falha na reação libera uma névoa rosa intensa que rompe o vidro e a transporta para outro mundo.
+Durante uma demonstração com Ácido Nítrico em sala de aula, a curiosidade de **Hidra** a leva para perto demais da capela de exaustão. Uma falha na reação libera uma névoa rosa intensa que rompe o vidro e a transporta para outro mundo.
 
-Ao despertar no laboratório de **Mendeleev, o Arquiteto da Tabela**, Hidro descobre que o vilão **Ur-Novem Duo** confiscou as pesquisas do mago e isolou os povos elementais com barreiras químicas para impedir o avanço da ciência. Para replicar a reação de retorno e voltar para casa, Hidro precisará explorar o continente, coletar elementos puros e dominar a **Bancada Alquímica**!
+Ao despertar no laboratório de **Mendeleev, o Arquiteto da Tabela**, Hidra descobre que o vilão **Ur-Novem Duo** confiscou as pesquisas do mago e isolou os povos elementais com barreiras químicas para impedir o avanço da ciência. Para replicar a reação de retorno e voltar para casa, Hidra precisará explorar o continente, coletar elementos puros e dominar a **Bancada Alquímica**!
 
 ---
 
@@ -19,7 +19,7 @@ Ao despertar no laboratório de **Mendeleev, o Arquiteto da Tabela**, Hidro desc
 O protótipo combina exploração *top-down* com experimentos em primeira pessoa no caldeirão:
 
 1. **🧭 Exploração e Coleta (Top-Down)**
-   - Explore o mapa procedural controlando Hidro em 8 direções.
+   - Explore o mapa procedural controlando Hidra em 8 direções.
    - Colete elementos químicos puros espalhados pelos biomas (como **Hidrogênio** perto de fontes termais e **Oxigênio** em áreas de ventania).
 
 2. **⚗️ Bancada de Mendeleev / Síntese (1ª Pessoa)**
@@ -61,7 +61,7 @@ O protótipo combina exploração *top-down* com experimentos em primeira pessoa
 
 | Ação | Tecla / Entrada |
 | :--- | :--- |
-| Movimentar Hidro | `W` `A` `S` `D` ou **Setas direcionais** |
+| Movimentar Hidra | `W` `A` `S` `D` ou **Setas direcionais** |
 | Interagir | `E` |
 | Abrir / Fechar Bancada Alquímica | `B` |
 | Manipular reagentes e alavanca térmica | **Mouse** (*Click / Drag & Drop*) |
@@ -81,7 +81,7 @@ quimagic-prototype/
 ├── scenes/          # Cenas (.tscn) de UI, intro, mundo, player, props e bancada
 │   ├── bench/       # Bancada alquímica em primeira pessoa
 │   ├── intro/       # Cena narrativa inicial na sala de aula
-│   ├── player/      # Personagem jogável (Hidro)
+│   ├── player/      # Personagem jogável (Hidra)
 │   ├── props/       # Cristais de sal, árvores, cavernas e objetos do mapa
 │   ├── ui/          # Menu principal e telas de encerramento
 │   └── world/       # Mundo, gerador procedural de mapa e coletáveis

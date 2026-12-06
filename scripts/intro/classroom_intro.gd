@@ -22,8 +22,8 @@ const COLOR_NEXT_TEXT := Color("#141020")
 const MIRIAM_BUBBLE_RECT := Rect2(36, 36, 706, 174)
 const MIRIAM_TAIL_TARGET := Vector2(766.0, 144.0)
 
-const HIDRO_BUBBLE_RECT := Rect2(322, 110, 472, 128)
-const HIDRO_TAIL_TARGET := Vector2(576.0, 260.0)
+const HIDRA_BUBBLE_RECT := Rect2(322, 110, 472, 128)
+const HIDRA_TAIL_TARGET := Vector2(576.0, 260.0)
 
 ## Roteiro completo e padronizado das 8 falas da Sala de Aula (Decisões 002 e 003)
 const DIALOGUE_LINES: Array[Dictionary] = [
@@ -46,13 +46,13 @@ const DIALOGUE_LINES: Array[Dictionary] = [
 		"rect": MIRIAM_BUBBLE_RECT,
 		"tail_side": SpeechBubble.TailSide.RIGHT,
 		"tail_target": MIRIAM_TAIL_TARGET,
-		"text": "Hidro, por que você veio de short para a aula prática?",
+		"text": "Hidra, por que você veio de short para a aula prática?",
 	},
 	{
-		"speaker": "hidro",
-		"rect": HIDRO_BUBBLE_RECT,
+		"speaker": "hidra",
+		"rect": HIDRA_BUBBLE_RECT,
 		"tail_side": SpeechBubble.TailSide.BOTTOM,
-		"tail_target": HIDRO_TAIL_TARGET,
+		"tail_target": HIDRA_TAIL_TARGET,
 		"text": "Professora, minha calça estava suja!",
 	},
 	{
@@ -63,10 +63,10 @@ const DIALOGUE_LINES: Array[Dictionary] = [
 		"text": "Tudo bem, mas você sabe que não é permitido usar shorts no laboratório, não é? Suas pernas ficam expostas a possíveis respingos de substâncias químicas e outros acidentes.",
 	},
 	{
-		"speaker": "hidro",
-		"rect": HIDRO_BUBBLE_RECT,
+		"speaker": "hidra",
+		"rect": HIDRA_BUBBLE_RECT,
 		"tail_side": SpeechBubble.TailSide.BOTTOM,
-		"tail_target": HIDRO_TAIL_TARGET,
+		"tail_target": HIDRA_TAIL_TARGET,
 		"text": "Ah, professora! E agora?",
 	},
 	{
@@ -77,10 +77,10 @@ const DIALOGUE_LINES: Array[Dictionary] = [
 		"text": "Hoje você ficará como observadora. Não poderá participar dos experimentos práticos. Na próxima aula, venha com a roupa adequada, combinado?",
 	},
 	{
-		"speaker": "hidro",
-		"rect": HIDRO_BUBBLE_RECT,
+		"speaker": "hidra",
+		"rect": HIDRA_BUBBLE_RECT,
 		"tail_side": SpeechBubble.TailSide.BOTTOM,
-		"tail_target": HIDRO_TAIL_TARGET,
+		"tail_target": HIDRA_TAIL_TARGET,
 		"text": "Ahhh, professora! Assim é muito chato! Eu queria fazer os experimentos!",
 	},
 ]

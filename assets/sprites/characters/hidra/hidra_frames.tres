@@ -1,14 +1,14 @@
 [gd_resource type="SpriteFrames" load_steps=82 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidro/idle.png" id="tex_idle"]
-[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidro/walk_south.png" id="tex_walk_south"]
-[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidro/walk_south_east.png" id="tex_walk_south_east"]
-[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidro/walk_east.png" id="tex_walk_east"]
-[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidro/walk_north_east.png" id="tex_walk_north_east"]
-[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidro/walk_north.png" id="tex_walk_north"]
-[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidro/walk_north_west.png" id="tex_walk_north_west"]
-[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidro/walk_west.png" id="tex_walk_west"]
-[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidro/walk_south_west.png" id="tex_walk_south_west"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidra/idle.png" id="tex_idle"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidra/walk_south.png" id="tex_walk_south"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidra/walk_south_east.png" id="tex_walk_south_east"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidra/walk_east.png" id="tex_walk_east"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidra/walk_north_east.png" id="tex_walk_north_east"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidra/walk_north.png" id="tex_walk_north"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidra/walk_north_west.png" id="tex_walk_north_west"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidra/walk_west.png" id="tex_walk_west"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/hidra/walk_south_west.png" id="tex_walk_south_west"]
 
 [sub_resource type="AtlasTexture" id="idle_south"]
 atlas = ExtResource("tex_idle")

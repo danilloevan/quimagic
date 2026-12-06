@@ -279,7 +279,7 @@ func _on_options_pressed() -> void:
 	_show_modal(
 		"Configurações e Controles",
 		"[b]Controles do Jogo:[/b]\n" +
-		"• [b]W, A, S, D[/b] ou [b]Setas[/b]: Movimentar Hidro pelo mapa\n" +
+		"• [b]W, A, S, D[/b] ou [b]Setas[/b]: Movimentar Hidra pelo mapa\n" +
 		"• [b]Tecla B[/b]: Abrir / Fechar a Bancada Alquímica\n" +
 		"• [b]Tecla E[/b]: Interagir com elementos e barreiras\n" +
 		"• [b]Mouse (Clique / Arrastar)[/b]: Avançar diálogos e combinar reagentes no caldeirão\n\n" +
@@ -302,7 +302,7 @@ func _on_credits_pressed() -> void:
 func _on_help_pressed() -> void:
 	_show_modal(
 		"Como Jogar",
-		"1. [b]Sala de Aula:[/b] Acompanhe a conversa entre a Professora Miriam e a Hidro sobre a molécula da Água ([b]H₂O[/b]) e as regras de segurança usando [b]Próximo[/b] ou o modo [b]Play (▶)[/b].\n\n" +
+		"1. [b]Sala de Aula:[/b] Acompanhe a conversa entre a Professora Miriam e a Hidra sobre a molécula da Água ([b]H₂O[/b]) e as regras de segurança usando [b]Próximo[/b] ou o modo [b]Play (▶)[/b].\n\n" +
 		"2. [b]Laboratório de Vidrarias:[/b] Arraste cada vidraria até o seu nome correspondente na bancada para descobrir sua função real e clique nos itens posicionados para revisar.\n\n" +
 		"3. [b]Exploração e Alquimia:[/b] Colete Hidrogênio ([b]H[/b]) e Oxigênio ([b]O[/b]) pelo mapa e pressione [b][B][/b] para sintetizar Água ([b]H₂O[/b]) no caldeirão!"
 	)

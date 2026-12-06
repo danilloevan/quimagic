@@ -1,9 +1,9 @@
 """
-Converte os GIFs de animação da Hidro (8 direções) em spritesheets PNG que o Godot
+Converte os GIFs de animação da Hidra (8 direções) em spritesheets PNG que o Godot
 importa nativamente, e gera o recurso SpriteFrames (.tres) pronto para uso.
 
 Uso:
-    python tools/build_character_sprites.py ["C:/caminho/para/hidro moves"]
+    python tools/build_character_sprites.py ["C:/caminho/para/hidra moves"]
 
 Todos os quadros são normalizados para 232x232 centralizando o canvas exportado pelo
 PixelLab, o que mantém os pés exatamente na mesma linha (y = 195) em todas as direções.
@@ -15,9 +15,9 @@ from PIL import Image, ImageDraw
 
 FRAME = 232
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_SRC_DIR = os.path.join(PROJECT_ROOT, "hidro moves")
-OUT_DIR = os.path.join(PROJECT_ROOT, "assets", "sprites", "characters", "hidro")
-RES_DIR = "res://assets/sprites/characters/hidro"
+DEFAULT_SRC_DIR = os.path.join(PROJECT_ROOT, "hidra moves")
+OUT_DIR = os.path.join(PROJECT_ROOT, "assets", "sprites", "characters", "hidra")
+RES_DIR = "res://assets/sprites/characters/hidra"
 
 # Ordem das 8 direções (usada tanto em idle quanto em walk)
 DIRS = ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"]
@@ -140,7 +140,7 @@ def write_sprite_frames(walk_frames: int) -> None:
     lines.append(f"animations = [{', '.join(anims)}]")
     lines.append("")
 
-    with open(os.path.join(OUT_DIR, "hidro_frames.tres"), "w", encoding="utf-8", newline="\n") as f:
+    with open(os.path.join(OUT_DIR, "hidra_frames.tres"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines))
 
 
