@@ -1,0 +1,85 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/base_modal.gd" id="1_base_modal"]
+
+[node name="BaseModal" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+script = ExtResource("1_base_modal")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.05, 0.02, 0.1, 0.8)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ModalPanel" type="PanelContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(580, 0)
+layout_mode = 2
+mouse_filter = 0
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/ModalPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 24
+
+[node name="MainVBox" type="VBoxContainer" parent="CenterContainer/ModalPanel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="HeaderVBox" type="VBoxContainer" parent="CenterContainer/ModalPanel/MarginContainer/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SubtitleLabel" type="Label" parent="CenterContainer/ModalPanel/MarginContainer/MainVBox/HeaderVBox"]
+visible = false
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/ModalPanel/MarginContainer/MainVBox/HeaderVBox"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HeaderSeparator" type="HSeparator" parent="CenterContainer/ModalPanel/MarginContainer/MainVBox"]
+visible = false
+layout_mode = 2
+
+[node name="ContentSlot" type="VBoxContainer" parent="CenterContainer/ModalPanel/MarginContainer/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="BodyLabel" type="RichTextLabel" parent="CenterContainer/ModalPanel/MarginContainer/MainVBox/ContentSlot"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="FooterHBox" type="HBoxContainer" parent="CenterContainer/ModalPanel/MarginContainer/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1

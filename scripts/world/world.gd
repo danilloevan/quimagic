@@ -4,16 +4,20 @@ extends Node2D
 const BenchView = preload("res://scripts/bench/bench_view.gd")
 const CaveEntrance = preload("res://scripts/props/cave_entrance.gd")
 const DemoEndingOverlay = preload("res://scripts/ui/demo_ending_overlay.gd")
+const BASE_MODAL_SCENE: PackedScene = preload("res://scenes/ui/components/base_modal.tscn")
 
 ## Controlador principal do mundo de jogo.
-
-## Conecta a exploração top-down e o modo de síntese alquímica na bancada (tecla B).
+## Conecta a exploração top-down, o modo de síntese alquímica na bancada (tecla B),
+## e as instâncias compartilhadas de DialogueController (WORLD_NODE) e BaseModal na HUD.
 
 @onready var map_generator: MapGenerator = $MapGenerator
 @onready var player: Player = $MapGenerator/PropsContainer/Player
 @onready var debug_camera: DebugCamera = $DebugCamera
 
 var bench_view: BenchView
+var dialogue_controller: DialogueController
+var info_modal: BaseModal
+
 var _bench_hud_btn: Button
 var _inventory_hud_label: Label
 var _demo_ended: bool = false
@@ -84,6 +88,22 @@ func _create_hud() -> void:
 	_inventory_hud_label.add_theme_font_size_override("font_size", 13)
 	inv_margin.add_child(_inventory_hud_label)
 
+	# Infraestrutura única compartilhada na HUD para diálogos no mapa e janelas informativas (Decisão 003)
+	dialogue_controller = DialogueController.new()
+	dialogue_controller.name = "WorldDialogueController"
+	dialogue_controller.anchor_mode = DialogueController.AnchorMode.WORLD_NODE
+	dialogue_controller.hide_bubble_on_finish = true
+	dialogue_controller.dialogue_started.connect(_refresh_player_input_lock)
+	dialogue_controller.dialogue_finished.connect(_refresh_player_input_lock)
+	canvas.add_child(dialogue_controller)
+
+	info_modal = BASE_MODAL_SCENE.instantiate() as BaseModal
+	info_modal.name = "WorldInfoModal"
+	info_modal.preset = UITheme.WindowPreset.PARCHMENT_INFO
+	info_modal.opened.connect(_refresh_player_input_lock)
+	info_modal.closed.connect(_refresh_player_input_lock)
+	canvas.add_child(info_modal)
+
 	GameState.inventory_changed.connect(_update_inventory_hud)
 	_update_inventory_hud()
 
@@ -99,13 +119,29 @@ func _create_bench() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _demo_ended:
 		return
+	if (dialogue_controller and dialogue_controller.is_active()) or (info_modal and info_modal.is_open()):
+		return
 	if event.is_action_pressed("toggle_bench") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_B):
 		_toggle_bench()
 		get_viewport().set_input_as_handled()
 
 
+## Inicia um diálogo no mapa ancorado a um Node2D (NPC ou objeto interativo)
+func start_world_dialogue(lines: Array[Dictionary], target_node: Node2D = null) -> void:
+	if not dialogue_controller or _demo_ended:
+		return
+	dialogue_controller.start_dialogue(lines, target_node)
+
+
+## Abre uma janela informativa compartilhada na HUD usando BaseModal
+func show_world_info(config: Dictionary) -> void:
+	if not info_modal or _demo_ended:
+		return
+	info_modal.show_info(config)
+
+
 func _connect_cave_entrance() -> void:
-	for node in get_tree().get_nodes_in_group("cave_entrance"):
+	for node: Node in get_tree().get_nodes_in_group("cave_entrance"):
 		var cave := node as CaveEntrance
 		if cave and not cave.player_entered.is_connected(_on_cave_entered):
 			cave.player_entered.connect(_on_cave_entered)
@@ -115,11 +151,14 @@ func _on_cave_entered() -> void:
 	if _demo_ended:
 		return
 	_demo_ended = true
+	if dialogue_controller and dialogue_controller.is_active():
+		dialogue_controller.stop_dialogue(true)
+	if info_modal and info_modal.is_open():
+		info_modal.close_modal(true)
 	if bench_view and bench_view.visible:
 		bench_view.close_bench()
+	_refresh_player_input_lock()
 	if player:
-		player.input_enabled = false
-		player.velocity = Vector2.ZERO
 		var step_in := create_tween()
 		step_in.set_parallel(true)
 		step_in.tween_property(player, "position:y", player.position.y - 16.0, 0.45).set_trans(Tween.TRANS_SINE)
@@ -136,20 +175,31 @@ func _toggle_bench() -> void:
 
 
 func _open_bench() -> void:
-	if player:
-		player.input_enabled = false
 	bench_view.open_bench()
+	_refresh_player_input_lock()
 
 
 func _on_bench_closed() -> void:
-	if player and (not debug_camera or not debug_camera.free_mode):
-		player.input_enabled = true
+	_refresh_player_input_lock()
+
+
+func _refresh_player_input_lock() -> void:
+	if not player:
+		return
+	var blocked: bool = _demo_ended \
+		or (debug_camera != null and debug_camera.free_mode) \
+		or (bench_view != null and bench_view.visible) \
+		or (dialogue_controller != null and dialogue_controller.is_active()) \
+		or (info_modal != null and info_modal.is_open())
+	player.input_enabled = not blocked
+	if blocked:
+		player.velocity = Vector2.ZERO
 
 
 func _update_inventory_hud() -> void:
 	if not _inventory_hud_label:
 		return
-	var text := "Elementos: "
+	var text: String = "Elementos: "
 	var items: PackedStringArray = []
 	for id: String in ["H", "O", "Na", "Cl", "C"]:
 		items.append("%s: %d" % [id, GameState.get_count(id)])
