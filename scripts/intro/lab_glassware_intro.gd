@@ -5,7 +5,7 @@ extends Control
 ## Atividade interativa de Drag & Drop das 5 vidrarias sobre a bancada escolar,
 ## integrada a uma instância única reutilizável de BaseModal com preset LAB_CLEAN.
 
-const NEXT_SCENE: String = "res://scenes/world/world.tscn"
+const NEXT_SCENE: String = "res://scenes/intro/lab_equipment_intro.tscn"
 const BASE_MODAL_SCENE: PackedScene = preload("res://scenes/ui/components/base_modal.tscn")
 
 const LAB_BG: Texture2D = preload("res://assets/sprites/intro/lab_glassware/lab_glassware_bg.png")
