@@ -4,6 +4,7 @@
 
 [node name="BaseModal" type="Control"]
 visible = false
+z_index = 50
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -83,3 +84,22 @@ scroll_active = false
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
+
+[node name="CloseButtonLayer" type="Control" parent="CenterContainer/ModalPanel"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CloseButton" type="Button" parent="CenterContainer/ModalPanel/CloseButtonLayer"]
+visible = false
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -24.0
+offset_top = -18.0
+offset_right = 16.0
+offset_bottom = 22.0
+grow_horizontal = 0
+tooltip_text = "Fechar"
+text = "✕"
