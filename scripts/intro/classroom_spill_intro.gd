@@ -12,7 +12,7 @@ enum Phase {
 	FINISHED,
 }
 
-const NEXT_SCENE: String = "res://scenes/world/world.tscn"
+const NEXT_SCENE: String = "res://scenes/intro/mendeleev_arrival_intro.tscn"
 const DESIGN_SIZE := Vector2(1280.0, 720.0)
 
 const BG_TEX: Texture2D = preload("res://assets/sprites/intro/classroom_spill/classroom_spill_bg.png")
