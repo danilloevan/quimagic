@@ -10,6 +10,7 @@ enum WindowPreset {
 	ALCHEMICAL_PURPLE,
 	PARCHMENT_INFO,
 	GOLDEN_DISCOVERY,
+	LAB_CLEAN,
 }
 
 # Cores base compartilhadas dos balões de conversa (Decisões 002 e 003)
@@ -61,6 +62,19 @@ const PRESET_PALETTES: Dictionary = {
 		"subtitle": Color("#73E6FF"),
 		"body": Color("#EBE6F5"),
 		"separator": Color(0.95, 0.82, 0.38, 0.35),
+	},
+	WindowPreset.LAB_CLEAN: {
+		"backdrop": Color(0.06, 0.04, 0.12, 0.58),
+		"panel_bg": Color("#FFFFFF"),
+		"panel_border": Color("#E5E7EB"),
+		"border_width": 2,
+		"corner_radius": 16,
+		"shadow_color": Color(0.05, 0.03, 0.10, 0.28),
+		"shadow_size": 18,
+		"title": Color("#141020"),
+		"subtitle": Color("#1F2937"),
+		"body": Color("#374151"),
+		"separator": Color(0.85, 0.87, 0.90, 0.90),
 	},
 }
 
@@ -132,6 +146,7 @@ static var _panel_styles: Dictionary = {}
 static var _btn_styles: Dictionary = {}
 static var _badge_styles: Dictionary = {}
 static var _bubble_panel_style: StyleBoxFlat = null
+static var _close_btn_styles: Dictionary = {}
 
 
 ## Retorna a paleta de cores e métricas de um WindowPreset
@@ -276,6 +291,42 @@ static func get_action_button_styles(preset: WindowPreset, primary: bool) -> Dic
 				hover.shadow_offset = Vector2(0, 2)
 				font_color = Color("#EBE6F5")
 
+		WindowPreset.LAB_CLEAN:
+			if primary:
+				normal.bg_color = Color("#18181B")
+				normal.border_color = Color("#141020")
+				normal.set_border_width_all(2)
+				normal.set_corner_radius_all(10)
+				normal.shadow_color = Color(0.06, 0.04, 0.12, 0.22)
+				normal.shadow_size = 4
+				normal.shadow_offset = Vector2(0, 2)
+
+				hover.bg_color = Color("#3F3F46")
+				hover.border_color = Color("#18181B")
+				hover.set_border_width_all(2)
+				hover.set_corner_radius_all(10)
+				hover.shadow_color = Color(0.06, 0.04, 0.12, 0.32)
+				hover.shadow_size = 5
+				hover.shadow_offset = Vector2(0, 2)
+				font_color = Color("#FFFFFF")
+			else:
+				normal.bg_color = Color("#F3F4F6")
+				normal.border_color = Color("#D1D5DB")
+				normal.set_border_width_all(2)
+				normal.set_corner_radius_all(10)
+				normal.shadow_color = Color(0.06, 0.04, 0.12, 0.12)
+				normal.shadow_size = 3
+				normal.shadow_offset = Vector2(0, 2)
+
+				hover.bg_color = Color("#E5E7EB")
+				hover.border_color = Color("#9CA3AF")
+				hover.set_border_width_all(2)
+				hover.set_corner_radius_all(10)
+				hover.shadow_color = Color(0.06, 0.04, 0.12, 0.18)
+				hover.shadow_size = 4
+				hover.shadow_offset = Vector2(0, 2)
+				font_color = Color("#1F2937")
+
 	var entry: Dictionary = {
 		"normal": normal,
 		"hover": hover,
@@ -283,6 +334,36 @@ static func get_action_button_styles(preset: WindowPreset, primary: bool) -> Dic
 	}
 	_btn_styles[key] = entry
 	return entry
+
+
+## Retorna o par de StyleBoxFlat em cache imutável para o botão circular de fechar (✕) do BaseModal
+static func get_close_button_styles() -> Dictionary:
+	if not _close_btn_styles.is_empty():
+		return _close_btn_styles
+
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#18181B")
+	normal.set_corner_radius_all(20)
+	normal.anti_aliasing = true
+	normal.anti_aliasing_size = 1.0
+	normal.shadow_color = Color(0.04, 0.03, 0.08, 0.32)
+	normal.shadow_size = 5
+	normal.shadow_offset = Vector2(0, 2)
+
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = Color("#3F3F46")
+	hover.set_corner_radius_all(20)
+	hover.anti_aliasing = true
+	hover.anti_aliasing_size = 1.0
+	hover.shadow_color = Color(0.04, 0.03, 0.08, 0.42)
+	hover.shadow_size = 6
+	hover.shadow_offset = Vector2(0, 2)
+
+	_close_btn_styles = {
+		"normal": normal,
+		"hover": hover,
+	}
+	return _close_btn_styles
 
 
 ## Retorna o StyleBoxFlat em cache imutável para o painel branco do balão de fala

@@ -4,7 +4,7 @@ extends Control
 ## Segunda Tela: Diálogo na Sala de Aula — Rework alinhado ao protótipo Genially (Decisão 002)
 ## e refatorado sobre SpeechBubble + DialogueController em modo SCREEN_RECT (Decisão 003).
 
-const NEXT_SCENE: String = "res://scenes/world/world.tscn"
+const NEXT_SCENE: String = "res://scenes/intro/lab_glassware_intro.tscn"
 
 const CLASSROOM_BG: Texture2D = preload("res://assets/sprites/intro/classroom_dialogue_bg.png")
 const ICON_PLAY: Texture2D = preload("res://assets/sprites/intro/icon_play.svg")

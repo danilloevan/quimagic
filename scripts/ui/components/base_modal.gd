@@ -1,9 +1,10 @@
 class_name BaseModal
 extends Control
 
-## Componente base reutilizável de modais e janelas informativas (Decisão 003).
-## Suporta os 3 presets visuais de UITheme, modo declarativo rápido (show_info)
-## e composição customizada via content_slot, com custo zero de CPU quando fechado.
+## Componente base reutilizável de modais e janelas informativas (Decisões 003 e 004).
+## Suporta os presets visuais de UITheme, botão circular opcional de fechar (✕),
+## modo declarativo rápido (show_info) e composição customizada via content_slot,
+## com custo zero de CPU quando fechado.
 
 signal opened
 signal closed
@@ -15,15 +16,23 @@ const CLOSE_DURATION: float = 0.11
 @export var preset: UITheme.WindowPreset = UITheme.WindowPreset.ALCHEMICAL_PURPLE
 @export var close_on_backdrop_click: bool = true
 @export var close_on_escape: bool = true
+@export var show_close_button: bool = false:
+	set(value):
+		show_close_button = value
+		if is_node_ready() and _close_button:
+			_close_button.visible = value
 
 @onready var _backdrop: ColorRect = $Backdrop
 @onready var _modal_panel: PanelContainer = $CenterContainer/ModalPanel
+@onready var _margin_container: MarginContainer = $CenterContainer/ModalPanel/MarginContainer
+@onready var _header_vbox: VBoxContainer = $CenterContainer/ModalPanel/MarginContainer/MainVBox/HeaderVBox
 @onready var _subtitle_label: Label = $CenterContainer/ModalPanel/MarginContainer/MainVBox/HeaderVBox/SubtitleLabel
 @onready var _title_label: Label = $CenterContainer/ModalPanel/MarginContainer/MainVBox/HeaderVBox/TitleLabel
 @onready var _header_separator: HSeparator = $CenterContainer/ModalPanel/MarginContainer/MainVBox/HeaderSeparator
 @onready var _content_slot: VBoxContainer = $CenterContainer/ModalPanel/MarginContainer/MainVBox/ContentSlot
 @onready var _body_label: RichTextLabel = $CenterContainer/ModalPanel/MarginContainer/MainVBox/ContentSlot/BodyLabel
 @onready var _footer_hbox: HBoxContainer = $CenterContainer/ModalPanel/MarginContainer/MainVBox/FooterHBox
+@onready var _close_button: Button = $CenterContainer/ModalPanel/CloseButtonLayer/CloseButton
 
 var _modal_tween: Tween
 var _is_closing: bool = false
@@ -35,7 +44,29 @@ func _ready() -> void:
 	set_process_unhandled_input(visible)
 	_backdrop.gui_input.connect(_on_backdrop_gui_input)
 	_modal_panel.resized.connect(_on_modal_panel_resized)
+	_setup_close_button()
 	set_preset(preset)
+
+
+func _setup_close_button() -> void:
+	var close_styles: Dictionary = UITheme.get_close_button_styles()
+	var normal_style: StyleBoxFlat = close_styles["normal"] as StyleBoxFlat
+	var hover_style: StyleBoxFlat = close_styles["hover"] as StyleBoxFlat
+
+	_close_button.add_theme_font_override("font", UITheme.PIXEL_FONT)
+	_close_button.add_theme_font_size_override("font_size", 18)
+	_close_button.add_theme_color_override("font_color", Color.WHITE)
+	_close_button.add_theme_color_override("font_hover_color", Color.WHITE)
+	_close_button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	_close_button.add_theme_color_override("font_focus_color", Color.WHITE)
+	_close_button.add_theme_stylebox_override("normal", normal_style)
+	_close_button.add_theme_stylebox_override("hover", hover_style)
+	_close_button.add_theme_stylebox_override("pressed", hover_style)
+	_close_button.add_theme_stylebox_override("focus", normal_style)
+
+	UITheme.apply_button_juiciness(_close_button, 1.10, 0.94, Color.WHITE)
+	_close_button.pressed.connect(func() -> void: close_modal())
+	_close_button.visible = show_close_button
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -80,6 +111,19 @@ func set_min_panel_size(min_size: Vector2) -> void:
 	_modal_panel.custom_minimum_size = min_size
 
 
+## Ajusta as margens internas do painel central do modal
+func set_content_margins(left: int, top: int, right: int, bottom: int) -> void:
+	_margin_container.add_theme_constant_override("margin_left", left)
+	_margin_container.add_theme_constant_override("margin_top", top)
+	_margin_container.add_theme_constant_override("margin_right", right)
+	_margin_container.add_theme_constant_override("margin_bottom", bottom)
+
+
+## Ativa ou oculta o botão circular de fechar (✕) no canto superior direito do ModalPanel
+func set_show_close_button(enabled: bool) -> void:
+	show_close_button = enabled
+
+
 ## Ajusta o tamanho da fonte do título principal
 func set_title_font_size(px_size: int) -> void:
 	_title_label.add_theme_font_size_override("font_size", px_size)
@@ -100,6 +144,7 @@ func set_header(title_text: String, subtitle_text: String = "", show_separator: 
 	_subtitle_label.text = subtitle_text
 	_subtitle_label.visible = not subtitle_text.is_empty()
 
+	_header_vbox.visible = _title_label.visible or _subtitle_label.visible
 	_header_separator.visible = show_separator
 
 
@@ -171,6 +216,8 @@ func show_info(config: Dictionary) -> void:
 		close_on_backdrop_click = bool(config["close_on_backdrop"])
 	if config.has("close_on_escape"):
 		close_on_escape = bool(config["close_on_escape"])
+	if config.has("show_close_button"):
+		set_show_close_button(bool(config["show_close_button"]))
 	if config.has("title_font_size"):
 		set_title_font_size(int(config["title_font_size"]))
 	if config.has("body_font_size"):
