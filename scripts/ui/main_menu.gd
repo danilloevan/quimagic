@@ -421,8 +421,8 @@ func _on_credits_pressed() -> void:
 func _on_help_pressed() -> void:
 	_show_modal(
 		"Como Jogar",
-		"1. [b]Prólogo na Sala de Aula:[/b] Acompanhe a aula de Química e descubra como Hidro foi parar no laboratório de Mendeleev.\n\n" +
-		"2. [b]Curiosidades (💡):[/b] Clique na lâmpada amarela durante as cenas para aprender conceitos reais de Química.\n\n" +
+		"1. [b]Aula de Química:[/b] Acompanhe a conversa entre a Professora Miriam e a Hidro sobre a molécula da Água ([b]H₂O[/b]) e as regras de segurança no laboratório.\n\n" +
+		"2. [b]Diálogos Interativos:[/b] Use o botão [b]Próximo[/b] (ou [b]Espaço/Enter[/b]) para avançar no seu ritmo, ou ative o botão [b]Play (▶)[/b] na lousa para acompanhar automaticamente.\n\n" +
 		"3. [b]Exploração e Alquimia:[/b] Colete Hidrogênio ([b]H[/b]) e Oxigênio ([b]O[/b]) pelo mapa e pressione [b][B][/b] para sintetizar Água ([b]H₂O[/b]) no caldeirão!"
 	)
 
