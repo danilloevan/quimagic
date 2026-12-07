@@ -3,7 +3,7 @@ extends Control
 
 ## Sexta Tela: Chegada de Hidra à Sala do Mago Mendeleev e Início da Jornada (Decisão 007).
 ## Inicia com coreografia de abertura por portal mágico (~1.8s) materializando Hidra
-## na cadeira da oficina e conduz as 20 falas de file.txt antes de ir para world.tscn.
+## na cadeira da oficina e conduz as 20 falas de file.txt antes de ir para miriam_reunion_intro.tscn.
 
 enum Phase {
 	PORTAL_INTRO,
@@ -11,7 +11,7 @@ enum Phase {
 	FINISHED,
 }
 
-const NEXT_SCENE: String = "res://scenes/world/world.tscn"
+const NEXT_SCENE: String = "res://scenes/intro/miriam_reunion_intro.tscn"
 const DESIGN_SIZE := Vector2(1280.0, 720.0)
 
 const BG_TEX: Texture2D = preload("res://assets/sprites/intro/mendeleev_arrival/mendeleev_room_bg.png")
