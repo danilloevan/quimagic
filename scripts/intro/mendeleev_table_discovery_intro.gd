@@ -1,6 +1,6 @@
 extends Control
 
-## Revela H, Na e Zn na tabela de Mendeleev antes de entrar no mundo.
+## Revela H, Na e Zn na tabela de Mendeleev antes da despedida na clareira.
 
 class DiscoveryCell:
 	var border: Panel
@@ -9,7 +9,7 @@ class DiscoveryCell:
 	var symbol: Label
 	var sparks: CPUParticles2D
 
-const NEXT_SCENE: String = "res://scenes/world/world.tscn"
+const NEXT_SCENE: String = "res://scenes/intro/mendeleev_map_handover_intro.tscn"
 const DESIGN_SIZE: Vector2 = Vector2(1280, 720)
 const ART_SIZE: Vector2 = Vector2(1140, 641)
 const BACKGROUND: Texture2D = preload("res://assets/sprites/intro/mendeleev_discovery/mendeleev_periodic_table_bg.png")
