@@ -29,6 +29,7 @@ const VIEWPORT_REF_RECT := Rect2(0, 0, 1280, 720)
 
 @export var anchor_mode: AnchorMode = AnchorMode.SCREEN_RECT
 @export var hide_bubble_on_finish: bool = true
+@export var auto_finish: bool = false
 
 var speech_bubble: SpeechBubble
 
@@ -67,9 +68,8 @@ func _process(delta: float) -> void:
 		_auto_wait_timer += delta
 		if _auto_wait_timer >= _auto_wait_target:
 			_auto_wait_timer = 0.0
-			if _current_index + 1 < _lines.size():
-				_current_index += 1
-				_show_line(_current_index, true)
+			if _current_index + 1 < _lines.size() or auto_finish:
+				advance()
 			else:
 				set_auto_play(false)
 
@@ -150,7 +150,7 @@ func set_auto_play(enabled: bool) -> void:
 		return
 	_auto_play = enabled
 	_auto_wait_timer = 0.0
-	if _auto_play and _active and not speech_bubble.is_typing() and _current_index >= _lines.size() - 1:
+	if _auto_play and not auto_finish and _active and not speech_bubble.is_typing() and _current_index >= _lines.size() - 1:
 		_auto_wait_target = AUTO_READ_MIN_SECONDS
 	_refresh_process_state()
 	auto_play_changed.emit(_auto_play)
