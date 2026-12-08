@@ -15,7 +15,7 @@ enum Phase {
 	FINISHED,
 }
 
-const NEXT_SCENE: String = "res://scenes/world/world.tscn"
+const NEXT_SCENE: String = "res://scenes/intro/mendeleev_table_discovery_intro.tscn"
 const BASE_MODAL_SCENE: PackedScene = preload("res://scenes/ui/components/base_modal.tscn")
 const SPEECH_BUBBLE_SCENE: PackedScene = preload("res://scenes/ui/components/speech_bubble.tscn")
 
@@ -1317,7 +1317,7 @@ func _on_next_pressed() -> void:
 		_show_hint_bubble()
 		return
 
-	_transition_to_world()
+	_transition_to_next_scene()
 
 
 func _apply_next_button_locked_visual() -> void:
@@ -1362,7 +1362,7 @@ func _shake_next_button() -> void:
 	_next_shake_tween.tween_property(_next_btn, "position:x", base_x, 0.05)
 
 
-func _transition_to_world() -> void:
+func _transition_to_next_scene() -> void:
 	if _is_transitioning:
 		return
 	_is_transitioning = true
