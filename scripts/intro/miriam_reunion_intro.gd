@@ -4,9 +4,8 @@ extends Control
 ## Sétima Tela: Reencontro com a Fada Miriam e Primeira Missão do Hidrogênio (Decisão 008).
 ## Cena híbrida contínua em duas fases:
 ## - Fase 1 (DIALOGUE): 8 falas de conversa-hidra-mirian.txt via DialogueController + SpeechBubble.
-## - Fase 2 (EXPERIMENT): ícone roxo de dica na bancada + Drag & Drop dos materiais (Zinco com
-##   1ª janela -> reação efervescente no caldeirão aquecido -> 2ª janela de H₂; Hidróxido de
-##   Sódio apenas arrastável com retorno suave à bancada por enquanto).
+## - Fase 2 (EXPERIMENT): arraste de zinco e sódio, reação no caldeirão e fichas de descoberta.
+
 
 enum Phase {
 	DIALOGUE,
@@ -27,9 +26,12 @@ const MIRIAM_BODY_TEX: Texture2D = preload("res://assets/sprites/intro/miriam_re
 const MIRIAM_WING_LEFT_TEX: Texture2D = preload("res://assets/sprites/intro/miriam_reunion/miriam_wing_left.png")
 const MIRIAM_WING_RIGHT_TEX: Texture2D = preload("res://assets/sprites/intro/miriam_reunion/miriam_wing_right.png")
 const ZINC_TEX: Texture2D = preload("res://assets/sprites/intro/miriam_reunion/material_zinc.png")
-const NAOH_TEX: Texture2D = preload("res://assets/sprites/intro/miriam_reunion/material_sodium_hydroxide.png")
+const SODIUM_TEX: Texture2D = preload("res://assets/sprites/intro/miriam_reunion/material_sodium_hydroxide.png")
 const PHOTO_ZINC: Texture2D = preload("res://assets/sprites/intro/miriam_reunion/photo_zinc_sphalerite.png")
 const PHOTO_HYDROGEN: Texture2D = preload("res://assets/sprites/intro/miriam_reunion/photo_hydrogen_reaction.png")
+
+const PHOTO_SODIUM: Texture2D = preload("res://assets/sprites/intro/miriam_reunion/photo_sodium_halite.png")
+const PHOTO_NAOH: Texture2D = preload("res://assets/sprites/intro/miriam_reunion/photo_naoh_reaction.png")
 
 const ICON_PLAY: Texture2D = preload("res://assets/sprites/intro/icon_play.svg")
 const ICON_PAUSE: Texture2D = preload("res://assets/sprites/intro/icon_pause.svg")
@@ -42,7 +44,7 @@ const MIRIAM_WING_RIGHT_POS := Vector2(775.0, 144.0)
 const MIRIAM_WINDOW_CENTER := Vector2(762.0, 178.0)
 
 const ZINC_ORIGIN_POS := Vector2(970.0, 304.0)
-const NAOH_ORIGIN_POS := Vector2(1128.0, 327.0)
+const SODIUM_ORIGIN_POS := Vector2(1128.0, 327.0)
 
 # Áreas interativas e efeitos do caldeirão (1280x720)
 const CAULDRON_WATER_CENTER := Vector2(342.0, 326.0)
@@ -81,8 +83,12 @@ const MIRIAM_RECT_TALL := Rect2(838.0, 74.0, 428.0, 224.0)
 const MIRIAM_RECT_SHORT := Rect2(838.0, 108.0, 428.0, 154.0)
 
 # Balão de dica do botão roxo da bancada
-const HINT_BUBBLE_TEXT: String = "Arraste os materiais até a água no caldeirão e descubra a reação!"
-const HINT_BUBBLE_RECT := Rect2(836.0, 150.0, 430.0, 118.0)
+const HINT_TEXT_NONE: String = "Arraste os dois materiais da bancada até a água no caldeirão e descubra suas reações!"
+const HINT_TEXT_NEED_SODIUM: String = "Você já liberou o hidrogênio com o zinco! Agora arraste o sódio até o caldeirão para descobrir a outra reação!"
+const HINT_TEXT_NEED_ZINC: String = "Você já formou o hidróxido de sódio! Agora arraste o zinco até o caldeirão para descobrir a outra reação!"
+const HINT_TEXT_ALL_DONE: String = "Excelente! Você descobriu as reações do zinco e do sódio na água quente. Clique em Próximo para avançar!"
+
+const HINT_BUBBLE_RECT := Rect2(836.0, 150.0, 430.0, 150.0)
 const HINT_TAIL_TARGET := Vector2(1083.5, 434.0)
 
 # Textos didáticos integrais das 2 janelas da reação do Zinco (janela descrevendo o reacao do zinco.png)
@@ -101,6 +107,20 @@ const HYDROGEN_MODAL_BODY: String = (
 const HYDROGEN_EQUATION: String = "Zn + H₂O (calor) → ZnO + H₂↑"
 
 ## Roteiro completo das 8 falas (conversa-hidra-mirian.txt)
+const SODIUM_MODAL_BODY: String = (
+	"Esse outro sólido na bancada do velho Mendeleev é o [b]sódio[/b], um " +
+	"[b]metal alcalino[/b] macio e muito reativo que não ocorre livre na natureza — " +
+	"sendo encontrado principalmente na [b]halita[/b] (o sal-gema ou sal marinho) " +
+	"e também em diversos alimentos essenciais do cotidiano."
+)
+const NAOH_EQUATION: String = "2 Na + 2 H₂O (calor) → 2 NaOH + H₂↑"
+const NAOH_MODAL_BODY: String = (
+	"Ao entrar em contato com a água quente, o sódio reage intensamente liberando " +
+	"calor e gás hidrogênio, formando na solução o [b]hidróxido de sódio[/b] " +
+	"(a soda cáustica): uma [b]base forte[/b] de caráter alcalino, muito usada na " +
+	"fabricação de sabões, papel e no tratamento de água."
+)
+
 const DIALOGUE_LINES: Array[Dictionary] = [
 	{
 		"speaker": "hidra",
@@ -174,7 +194,7 @@ var _fire_glow: TextureRect
 var _water_drop_glow: TextureRect
 var _reaction_flash_glow: TextureRect
 var _idle_steam_particles: CPUParticles2D
-var _hydrogen_bubbles: CPUParticles2D
+var _reaction_bubbles: CPUParticles2D
 var _cauldron_review_area: Control
 
 var _hidra_layer: TextureRect
@@ -206,6 +226,8 @@ var _phase: Phase = Phase.DIALOGUE
 var _is_rereading: bool = false
 var _user_auto_play: bool = false
 var _hydrogen_obtained: bool = false
+var _sodium_hydroxide_obtained: bool = false
+var _last_reacted_material: String = ""
 var _is_transitioning: bool = false
 
 var _dragging_id: String = ""
@@ -511,24 +533,24 @@ func _build_cauldron_vfx(puff_tex: ImageTexture, add_mat: CanvasItemMaterial) ->
 	_idle_steam_particles.color_ramp = steam_grad
 	vfx_layer.add_child(_idle_steam_particles)
 
-	# Efervescência intensa de bolhas de gás hidrogênio (H₂) ativada na reação do Zinco
-	_hydrogen_bubbles = CPUParticles2D.new()
-	_hydrogen_bubbles.name = "HydrogenReactionParticles"
-	_hydrogen_bubbles.position = CAULDRON_WATER_CENTER
-	_hydrogen_bubbles.texture = puff_tex
-	_hydrogen_bubbles.material = add_mat
-	_hydrogen_bubbles.emitting = false
-	_hydrogen_bubbles.amount = 48
-	_hydrogen_bubbles.lifetime = 1.25
-	_hydrogen_bubbles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_hydrogen_bubbles.emission_rect_extents = Vector2(76.0, 14.0)
-	_hydrogen_bubbles.direction = Vector2(0.0, -1.0)
-	_hydrogen_bubbles.spread = 28.0
-	_hydrogen_bubbles.gravity = Vector2(0.0, -45.0)
-	_hydrogen_bubbles.initial_velocity_min = 52.0
-	_hydrogen_bubbles.initial_velocity_max = 128.0
-	_hydrogen_bubbles.scale_amount_min = 0.16
-	_hydrogen_bubbles.scale_amount_max = 0.42
+	# Efervescência intensa durante a reação de cada reagente
+	_reaction_bubbles = CPUParticles2D.new()
+	_reaction_bubbles.name = "ReactionBubblesParticles"
+	_reaction_bubbles.position = CAULDRON_WATER_CENTER
+	_reaction_bubbles.texture = puff_tex
+	_reaction_bubbles.material = add_mat
+	_reaction_bubbles.emitting = false
+	_reaction_bubbles.amount = 48
+	_reaction_bubbles.lifetime = 1.25
+	_reaction_bubbles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_reaction_bubbles.emission_rect_extents = Vector2(76.0, 14.0)
+	_reaction_bubbles.direction = Vector2(0.0, -1.0)
+	_reaction_bubbles.spread = 28.0
+	_reaction_bubbles.gravity = Vector2(0.0, -45.0)
+	_reaction_bubbles.initial_velocity_min = 52.0
+	_reaction_bubbles.initial_velocity_max = 128.0
+	_reaction_bubbles.scale_amount_min = 0.16
+	_reaction_bubbles.scale_amount_max = 0.42
 	var bubble_grad := Gradient.new()
 	bubble_grad.colors = PackedColorArray([
 		Color(0.42, 0.94, 1.0, 0.0),
@@ -536,8 +558,8 @@ func _build_cauldron_vfx(puff_tex: ImageTexture, add_mat: CanvasItemMaterial) ->
 		Color(1.0, 1.0, 1.0, 0.0),
 	])
 	bubble_grad.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
-	_hydrogen_bubbles.color_ramp = bubble_grad
-	vfx_layer.add_child(_hydrogen_bubbles)
+	_reaction_bubbles.color_ramp = bubble_grad
+	vfx_layer.add_child(_reaction_bubbles)
 
 	# Área clicável sobre a boca do caldeirão para revisar a reação após concluída
 	_cauldron_review_area = Control.new()
@@ -546,7 +568,7 @@ func _build_cauldron_vfx(puff_tex: ImageTexture, add_mat: CanvasItemMaterial) ->
 	_cauldron_review_area.size = CAULDRON_REVIEW_RECT.size
 	_cauldron_review_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cauldron_review_area.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_cauldron_review_area.tooltip_text = "Clique para revisar a reação do Zinco e do Hidrogênio"
+	_cauldron_review_area.tooltip_text = "Clique para revisar o último experimento realizado"
 	_cauldron_review_area.gui_input.connect(_on_cauldron_review_gui_input)
 	vfx_layer.add_child(_cauldron_review_area)
 
@@ -568,11 +590,11 @@ func _build_materials_layer() -> void:
 			"tooltip": "Zinco (Zn) — Arraste até a água no caldeirão",
 		},
 		{
-			"id": "sodium_hydroxide",
-			"node_name": "MaterialSodiumHydroxide",
-			"texture": NAOH_TEX,
-			"origin_pos": NAOH_ORIGIN_POS,
-			"tooltip": "Sódio (Na) — Arraste para testar",
+			"id": "sodium",
+			"node_name": "MaterialSodium",
+			"texture": SODIUM_TEX,
+			"origin_pos": SODIUM_ORIGIN_POS,
+			"tooltip": "Sódio (Na) — Arraste até a água no caldeirão",
 		},
 	]
 
@@ -742,7 +764,7 @@ func _build_next_button(parent_layer: Control) -> void:
 
 func _build_experiment_modal() -> void:
 	_info_modal = BASE_MODAL_SCENE.instantiate() as BaseModal
-	_info_modal.name = "ZincExperimentModal"
+	_info_modal.name = "ExperimentModal"
 	_info_modal.preset = UITheme.WindowPreset.LAB_CLEAN
 	_info_modal.show_close_button = true
 	_info_modal.close_on_backdrop_click = true
@@ -832,7 +854,6 @@ func _build_experiment_modal() -> void:
 	# Fonte padrão do sistema preserva subscritos químicos e setas (₂, →, ↑)
 	_modal_equation_label = Label.new()
 	_modal_equation_label.name = "EquationLabel"
-	_modal_equation_label.text = HYDROGEN_EQUATION
 	_modal_equation_label.add_theme_font_size_override("font_size", 19)
 	_modal_equation_label.add_theme_color_override("font_color", Color("#73E6FF"))
 	_modal_equation_badge.add_child(_modal_equation_label)
@@ -929,8 +950,7 @@ func _enter_experiment_phase() -> void:
 	# Libera arraste dos materiais na bancada e releitura ao clicar na Fada Miriam
 	_set_materials_interactive(true)
 	_miriam_click_area.mouse_filter = Control.MOUSE_FILTER_STOP
-	if _hydrogen_obtained:
-		_cauldron_review_area.mouse_filter = Control.MOUSE_FILTER_STOP
+	if are_all_experiments_completed():
 		_apply_next_button_unlocked_visual()
 	else:
 		_apply_next_button_locked_visual()
@@ -1002,7 +1022,14 @@ func _show_hint_bubble() -> void:
 		HINT_TAIL_TARGET,
 		Rect2(Vector2.ZERO, DESIGN_SIZE)
 	)
-	_hint_bubble.show_text(HINT_BUBBLE_TEXT, true)
+	var hint: String = HINT_TEXT_NONE
+	if are_all_experiments_completed():
+		hint = HINT_TEXT_ALL_DONE
+	elif _hydrogen_obtained:
+		hint = HINT_TEXT_NEED_SODIUM
+	elif _sodium_hydroxide_obtained:
+		hint = HINT_TEXT_NEED_ZINC
+	_hint_bubble.show_text(hint, true)
 
 
 func _hide_hint_bubble() -> void:
@@ -1086,11 +1113,8 @@ func _finish_material_drag(mat_id: String) -> void:
 	_set_cauldron_drop_highlight(false)
 	_dragging_id = ""
 
-	if mat_id == "zinc" and dropped_on_cauldron:
-		_trigger_zinc_drop_sequence()
-	elif mat_id == "sodium_hydroxide":
-		# Hidróxido de Sódio: arrastável livremente, porém sem reação ou janela nesta decisão
-		_return_material_to_origin(mat_id, 0.28)
+	if dropped_on_cauldron:
+		_trigger_material_drop_sequence(mat_id)
 	else:
 		_return_material_to_origin(mat_id, 0.26)
 
@@ -1126,153 +1150,187 @@ func _return_material_to_origin(mat_id: String, duration: float) -> void:
 	item["move_tween"] = tw
 
 
-func _trigger_zinc_drop_sequence() -> void:
-	var zinc_item: Dictionary = _materials["zinc"] as Dictionary
-	var zinc_node: Control = zinc_item["node"] as Control
-	var zinc_size: Vector2 = zinc_item["size"] as Vector2
-	var hover_target: Vector2 = CAULDRON_WATER_CENTER - Vector2(zinc_size.x * 0.5, zinc_size.y + 8.0)
+func _trigger_material_drop_sequence(mat_id: String) -> void:
+	var material_item: Dictionary = _materials[mat_id] as Dictionary
+	var material_node: Control = material_item["node"] as Control
+	var material_size: Vector2 = material_item["size"] as Vector2
+	var hover_target: Vector2 = CAULDRON_WATER_CENTER - Vector2(material_size.x * 0.5, material_size.y + 8.0)
 
-	_kill_material_move_tween(zinc_item)
+	_kill_material_move_tween(material_item)
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(zinc_node, "position", hover_target, 0.18)
-	tw.tween_property(zinc_node, "scale", Vector2.ONE, 0.16)
-	zinc_item["move_tween"] = tw
+	tw.tween_property(material_node, "position", hover_target, 0.18)
+	tw.tween_property(material_node, "scale", Vector2.ONE, 0.16)
+	material_item["move_tween"] = tw
 
-	# Etapa 1: abre a 1ª janela apresentando o Zinco (Zn)
-	_open_zinc_info_modal()
+	_open_material_info_modal(mat_id)
 
 
-func _open_zinc_info_modal() -> void:
-	_modal_stage = "zinc_info"
-	_info_modal.set_preset(UITheme.WindowPreset.LAB_CLEAN)
-	var palette: Dictionary = UITheme.get_preset_palette(UITheme.WindowPreset.LAB_CLEAN)
+func _open_material_info_modal(mat_id: String) -> void:
+	var is_sodium: bool = mat_id == "sodium"
+	_modal_stage = "sodium_info" if is_sodium else "zinc_info"
+	var action_label: String = "Reagir no Caldeirão"
+	if is_sodium and _sodium_hydroxide_obtained:
+		action_label = "Ver Reação (NaOH)"
+	elif not is_sodium and _hydrogen_obtained:
+		action_label = "Ver Reação (H₂)"
+	_show_experiment_card(
+		PHOTO_SODIUM if is_sodium else PHOTO_ZINC,
+		"Sódio (Na)" if is_sodium else "Zinco (Zn)",
+		SODIUM_MODAL_BODY if is_sodium else ZINC_MODAL_BODY,
+		action_label
+	)
 
-	_modal_photo_rect.texture = PHOTO_ZINC
-	_modal_subtitle_label.text = "Elemento Químico Metálico"
-	_modal_subtitle_label.add_theme_color_override("font_color", Color("#6B21A8"))
-	_modal_title_label.text = "Zinco (Zn)"
+
+func _open_reaction_result_modal(mat_id: String) -> void:
+	var is_sodium: bool = mat_id == "sodium"
+	var obtained: bool = _sodium_hydroxide_obtained if is_sodium else _hydrogen_obtained
+	_modal_stage = "naoh_result" if is_sodium else "hydrogen_result"
+	_show_experiment_card(
+		PHOTO_NAOH if is_sodium else PHOTO_HYDROGEN,
+		"Hidróxido de Sódio (NaOH)" if is_sodium else "Gás Hidrogênio (H₂)",
+		NAOH_MODAL_BODY if is_sodium else HYDROGEN_MODAL_BODY,
+		"Fechar" if obtained else "Concluir Experimento",
+		NAOH_EQUATION if is_sodium else HYDROGEN_EQUATION
+	)
+
+
+func _show_experiment_card(photo: Texture2D, title: String, body: String, action: String, equation: String = "") -> void:
+	var is_result: bool = not equation.is_empty()
+	var preset: UITheme.WindowPreset = UITheme.WindowPreset.GOLDEN_DISCOVERY if is_result else UITheme.WindowPreset.LAB_CLEAN
+	_info_modal.set_preset(preset)
+	var palette: Dictionary = UITheme.get_preset_palette(preset)
+
+	_modal_photo_rect.texture = photo
+	_modal_subtitle_label.text = "Reação Química Aquecida" if is_result else "Elemento Químico Metálico"
+	var subtitle_color: Color = palette["subtitle"] if is_result else Color("#6B21A8")
+	_modal_subtitle_label.add_theme_color_override("font_color", subtitle_color)
+	_modal_title_label.text = title
 	_modal_title_label.add_theme_color_override("font_color", palette["title"])
-
-	_modal_equation_badge.visible = false
-	_modal_body_label.text = ZINC_MODAL_BODY
+	_modal_equation_label.text = equation
+	_modal_equation_badge.visible = is_result
+	_modal_body_label.text = body
 	_modal_body_label.add_theme_color_override("default_color", palette["body"])
 
 	_info_modal.clear_actions()
-	var action_label: String = "Reagir no Caldeirão" if not _hydrogen_obtained else "Ver Reação (H₂)"
-	_info_modal.add_action(action_label, func() -> void: _info_modal.close_modal(), true, Vector2(240.0, 46.0), 19)
-	_info_modal.open_modal(true)
-
-
-func _open_hydrogen_reaction_modal() -> void:
-	_modal_stage = "hydrogen_result"
-	_info_modal.set_preset(UITheme.WindowPreset.GOLDEN_DISCOVERY)
-	var palette: Dictionary = UITheme.get_preset_palette(UITheme.WindowPreset.GOLDEN_DISCOVERY)
-
-	_modal_photo_rect.texture = PHOTO_HYDROGEN
-	_modal_subtitle_label.text = "Reação Química Aquecida"
-	_modal_subtitle_label.add_theme_color_override("font_color", palette["subtitle"])
-	_modal_title_label.text = "Gás Hidrogênio (H₂)"
-	_modal_title_label.add_theme_color_override("font_color", palette["title"])
-
-	_modal_equation_badge.visible = true
-	_modal_body_label.text = HYDROGEN_MODAL_BODY
-	_modal_body_label.add_theme_color_override("default_color", palette["body"])
-
-	_info_modal.clear_actions()
-	var action_label: String = "Concluir Experimento" if not _hydrogen_obtained else "Fechar"
-	_info_modal.add_action(action_label, func() -> void: _info_modal.close_modal(), true, Vector2(240.0, 46.0), 19)
+	_info_modal.add_action(action, func() -> void: _info_modal.close_modal(), true, Vector2(240.0, 46.0), 19)
 	_info_modal.open_modal(true)
 
 
 func _on_modal_closed() -> void:
-	if _modal_stage == "zinc_info":
-		_modal_stage = ""
-		if not _hydrogen_obtained:
-			_play_cauldron_reaction_cutscene()
-		else:
-			_open_hydrogen_reaction_modal()
-	elif _modal_stage == "hydrogen_result":
-		_modal_stage = ""
-		_finalize_hydrogen_discovery()
+	var closed_stage: String = _modal_stage
+	_modal_stage = ""
+	match closed_stage:
+		"zinc_info":
+			if _hydrogen_obtained:
+				_open_reaction_result_modal("zinc")
+			else:
+				_play_cauldron_reaction_cutscene("zinc")
+		"sodium_info":
+			if _sodium_hydroxide_obtained:
+				_open_reaction_result_modal("sodium")
+			else:
+				_play_cauldron_reaction_cutscene("sodium")
+		"hydrogen_result":
+			_finalize_discovery("zinc")
+		"naoh_result":
+			_finalize_discovery("sodium")
 
 
-func _play_cauldron_reaction_cutscene() -> void:
+func _play_cauldron_reaction_cutscene(mat_id: String) -> void:
 	_phase = Phase.REACTION_CUTSCENE
 	_set_materials_interactive(false)
 	_miriam_click_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_btn.disabled = true
 
-	var zinc_item: Dictionary = _materials["zinc"] as Dictionary
-	var zinc_node: Control = zinc_item["node"] as Control
-	var zinc_size: Vector2 = zinc_item["size"] as Vector2
-	var submerge_pos: Vector2 = CAULDRON_WATER_CENTER - zinc_size * 0.5 + Vector2(0.0, 8.0)
+	var material_item: Dictionary = _materials[mat_id] as Dictionary
+	var material_node: Control = material_item["node"] as Control
+	var material_size: Vector2 = material_item["size"] as Vector2
+	var submerge_pos: Vector2 = CAULDRON_WATER_CENTER - material_size * 0.5 + Vector2(0.0, 8.0)
 
+	_kill_material_move_tween(material_item)
 	_kill_tween(_fire_tween)
 	_kill_tween(_reaction_tween)
 
-	# Etapa 2: Zinco submerge na água aquecida, chamas aumentam e bolhas de H₂ efervescem (~1.5s)
+	var is_sodium: bool = mat_id == "sodium"
+	var submerged_color: Color = Color(1.0, 0.86, 0.45, 0.0) if is_sodium else Color(0.55, 0.92, 1.0, 0.0)
+	var fire_peak_scale: Vector2 = Vector2(1.16, 1.16) if is_sodium else Vector2(1.14, 1.14)
 	_reaction_flash_glow.visible = true
-	_reaction_flash_glow.modulate.a = 0.0
-	_hydrogen_bubbles.amount = 54
-	_hydrogen_bubbles.initial_velocity_min = 60.0
-	_hydrogen_bubbles.initial_velocity_max = 138.0
-	_hydrogen_bubbles.emitting = true
+	_reaction_flash_glow.modulate = Color(1.0, 0.80, 0.32, 0.0) if is_sodium else Color(0.45, 0.95, 1.0, 0.0)
+	_reaction_bubbles.color_ramp.colors = PackedColorArray([
+		Color("#ffb70300") if is_sodium else Color("#6bf0ff00"),
+		Color("#ffe680f2") if is_sodium else Color("#9ef9fff2"),
+		Color(1.0, 1.0, 1.0, 0.0),
+	])
+	_reaction_bubbles.amount = 60 if is_sodium else 54
+	_reaction_bubbles.initial_velocity_min = 64.0 if is_sodium else 60.0
+	_reaction_bubbles.initial_velocity_max = 144.0 if is_sodium else 138.0
+	_reaction_bubbles.emitting = true
 
 	_reaction_tween = create_tween().set_parallel(true)
-	_reaction_tween.tween_property(zinc_node, "position", submerge_pos, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_reaction_tween.tween_property(zinc_node, "scale", Vector2(0.70, 0.70), 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_reaction_tween.tween_property(zinc_node, "modulate", Color(0.55, 0.92, 1.0, 0.0), 0.42).set_delay(0.18)
-	_reaction_tween.tween_property(_fire_glow, "modulate:a", 0.78, 0.40).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_reaction_tween.tween_property(_fire_glow, "scale", Vector2(1.14, 1.14), 0.40).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_reaction_tween.tween_property(_reaction_flash_glow, "modulate:a", 0.72, 0.38).set_delay(0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_reaction_tween.tween_property(_reaction_flash_glow, "modulate:a", 0.18, 0.55).set_delay(0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_reaction_tween.tween_callback(_on_reaction_cutscene_finished).set_delay(1.50)
+	_reaction_tween.tween_property(material_node, "position", submerge_pos, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_reaction_tween.tween_property(material_node, "scale", Vector2(0.70, 0.70), 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_reaction_tween.tween_property(material_node, "modulate", submerged_color, 0.42).set_delay(0.18)
+	_reaction_tween.tween_property(_fire_glow, "modulate:a", 0.84 if is_sodium else 0.78, 0.40).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_reaction_tween.tween_property(_fire_glow, "scale", fire_peak_scale, 0.40).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_reaction_tween.tween_property(_reaction_flash_glow, "modulate:a", 0.78 if is_sodium else 0.72, 0.38).set_delay(0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_reaction_tween.tween_property(_reaction_flash_glow, "modulate:a", 0.22 if is_sodium else 0.18, 0.55).set_delay(0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_reaction_tween.tween_callback(_on_reaction_cutscene_finished.bind(mat_id)).set_delay(1.50)
 
 
-func _on_reaction_cutscene_finished() -> void:
+func _on_reaction_cutscene_finished(mat_id: String) -> void:
 	_reaction_flash_glow.visible = false
 	_phase = Phase.EXPERIMENT
 	_hint_btn.disabled = false
 	_miriam_click_area.mouse_filter = Control.MOUSE_FILTER_STOP
 	_set_materials_interactive(true)
 
-	# Restaura pulso suave do fogo e reduz bolhas para borbulhar contínuo sutil de H₂
+	# Restaura pulso suave do fogo e reduz bolhas para borbulhar residual
 	_fire_glow.scale = Vector2.ONE
 	_kill_tween(_fire_tween)
 	_fire_tween = create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_fire_tween.tween_property(_fire_glow, "modulate:a", 0.36, 0.55)
 	_fire_tween.tween_property(_fire_glow, "modulate:a", 0.18, 0.55)
 
-	_hydrogen_bubbles.amount = 18
-	_hydrogen_bubbles.initial_velocity_min = 34.0
-	_hydrogen_bubbles.initial_velocity_max = 72.0
-	_hydrogen_bubbles.emitting = true
+	_reaction_bubbles.amount = 18
+	_reaction_bubbles.initial_velocity_min = 34.0
+	_reaction_bubbles.initial_velocity_max = 72.0
+	_reaction_bubbles.emitting = true
 
-	# Etapa 3: abre imediatamente a 2ª janela explicando a liberação do gás Hidrogênio (H₂)
-	_open_hydrogen_reaction_modal()
+	_open_reaction_result_modal(mat_id)
 
 
-func _finalize_hydrogen_discovery() -> void:
-	var zinc_item: Dictionary = _materials["zinc"] as Dictionary
-	zinc_item["reacted"] = true
-	_return_material_to_origin("zinc", 0.24)
+func _finalize_discovery(mat_id: String) -> void:
+	var item: Dictionary = _materials[mat_id] as Dictionary
+	var first_completion: bool = not item["reacted"]
+	item["reacted"] = true
+	_last_reacted_material = mat_id
+	_return_material_to_origin(mat_id, 0.24)
 
-	if not _hydrogen_obtained:
+	if not first_completion:
+		return
+
+	var is_sodium: bool = mat_id == "sodium"
+	if is_sodium:
+		_sodium_hydroxide_obtained = true
+	else:
 		_hydrogen_obtained = true
-		var gs: Node = get_node_or_null("/root/GameState")
-		if gs:
-			gs.call("add", "H", 2)
-		_cauldron_review_area.mouse_filter = Control.MOUSE_FILTER_STOP
+	var gs: Node = get_node_or_null("/root/GameState")
+	if gs:
+		gs.call("add", "Na" if is_sodium else "H", 1 if is_sodium else 2)
+
+	_cauldron_review_area.mouse_filter = Control.MOUSE_FILTER_STOP
+	if are_all_experiments_completed():
 		_unlock_next_button()
 
 
 func _on_cauldron_review_gui_input(event: InputEvent) -> void:
-	if not _hydrogen_obtained or _phase != Phase.EXPERIMENT or _is_transitioning or (_info_modal and _info_modal.is_open()):
+	if _last_reacted_material.is_empty() or _phase != Phase.EXPERIMENT or _is_transitioning or (_info_modal and _info_modal.is_open()):
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_cauldron_review_area.accept_event()
 		_hide_hint_bubble()
-		_open_zinc_info_modal()
+		_abort_reread_if_active()
+		_open_material_info_modal(_last_reacted_material)
 
 
 func _on_play_pause_pressed() -> void:
@@ -1312,10 +1370,10 @@ func _on_next_pressed() -> void:
 	if _phase == Phase.DIALOGUE:
 		_dialogue_controller.advance()
 		return
-	if _phase != Phase.EXPERIMENT:
+	if _phase != Phase.EXPERIMENT or _info_modal.is_open():
 		return
 
-	if not _hydrogen_obtained:
+	if not are_all_experiments_completed():
 		_shake_next_button()
 		_show_hint_bubble()
 		return
@@ -1324,7 +1382,7 @@ func _on_next_pressed() -> void:
 
 
 func _apply_next_button_locked_visual() -> void:
-	_next_btn.tooltip_text = "Realize o experimento no caldeirão para avançar"
+	_next_btn.tooltip_text = "Conclua os dois experimentos no caldeirão para avançar"
 	_next_btn.add_theme_color_override("font_color", COLOR_NEXT_LOCKED_TEXT)
 	_next_btn.add_theme_color_override("font_hover_color", COLOR_NEXT_LOCKED_TEXT)
 	_next_btn.add_theme_color_override("font_pressed_color", COLOR_NEXT_LOCKED_TEXT)
@@ -1448,3 +1506,11 @@ func get_phase() -> Phase:
 
 func is_hydrogen_obtained() -> bool:
 	return _hydrogen_obtained
+
+
+func is_sodium_hydroxide_obtained() -> bool:
+	return _sodium_hydroxide_obtained
+
+
+func are_all_experiments_completed() -> bool:
+	return _hydrogen_obtained and _sodium_hydroxide_obtained
