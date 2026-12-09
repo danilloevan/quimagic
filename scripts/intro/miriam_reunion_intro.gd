@@ -14,8 +14,18 @@ enum Phase {
 	FINISHED,
 }
 
+enum ResultState {
+	REVIEW,
+	AWAITING_COLLECTION,
+	REVEALING,
+	READY_TO_FINALIZE,
+}
+
 const NEXT_SCENE: String = "res://scenes/intro/mendeleev_table_discovery_intro.tscn"
 const BASE_MODAL_SCENE: PackedScene = preload("res://scenes/ui/components/base_modal.tscn")
+const DISCOVERY_CARD_SCENE: PackedScene = preload("res://scenes/ui/components/discovery_card.tscn")
+const HYDROGEN_CARD: DiscoveryCardData = preload("res://assets/data/discovery_cards/hydrogen.tres")
+const NAOH_CARD: DiscoveryCardData = preload("res://assets/data/discovery_cards/sodium_hydroxide.tres")
 const SPEECH_BUBBLE_SCENE: PackedScene = preload("res://scenes/ui/components/speech_bubble.tscn")
 
 const DESIGN_SIZE := Vector2(1280.0, 720.0)
@@ -217,6 +227,12 @@ var _modal_equation_badge: PanelContainer
 var _modal_equation_label: Label
 var _modal_body_label: RichTextLabel
 var _modal_stage: String = ""
+var _experiment_content: HBoxContainer
+var _reward_content: CenterContainer
+var _discovery_card: DiscoveryCardReveal
+var _modal_action: Button
+var _result_material: String
+var _result_state: ResultState
 
 var _next_locked_style: StyleBoxFlat
 var _next_unlocked_normal_style: StyleBoxFlat
@@ -764,7 +780,7 @@ func _build_next_button(parent_layer: Control) -> void:
 
 func _build_experiment_modal() -> void:
 	_info_modal = BASE_MODAL_SCENE.instantiate() as BaseModal
-	_info_modal.name = "ExperimentModal"
+	_info_modal.name = "InfoModal"
 	_info_modal.preset = UITheme.WindowPreset.LAB_CLEAN
 	_info_modal.show_close_button = true
 	_info_modal.close_on_backdrop_click = true
@@ -781,11 +797,21 @@ func _build_experiment_modal() -> void:
 	var slot: VBoxContainer = _info_modal.get_content_slot()
 
 	var columns := HBoxContainer.new()
-	columns.name = "CardColumns"
+	columns.name = "ExperimentContent"
 	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columns.add_theme_constant_override("separation", 30)
 	slot.add_child(columns)
+	_experiment_content = columns
+
+	_reward_content = CenterContainer.new()
+	_reward_content.name = "RewardContent"
+	_reward_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reward_content.hide()
+	slot.add_child(_reward_content)
+	_discovery_card = DISCOVERY_CARD_SCENE.instantiate() as DiscoveryCardReveal
+	_discovery_card.reveal_finished.connect(_on_card_reveal_finished)
+	_reward_content.add_child(_discovery_card)
 
 	var photo_frame := PanelContainer.new()
 	photo_frame.name = "PhotoFrame"
@@ -1184,18 +1210,34 @@ func _open_material_info_modal(mat_id: String) -> void:
 func _open_reaction_result_modal(mat_id: String) -> void:
 	var is_sodium: bool = mat_id == "sodium"
 	var obtained: bool = _sodium_hydroxide_obtained if is_sodium else _hydrogen_obtained
-	_modal_stage = "naoh_result" if is_sodium else "hydrogen_result"
+	var card_data: DiscoveryCardData = NAOH_CARD if is_sodium else HYDROGEN_CARD
+	_modal_stage = "result"
+	_result_material = mat_id
+	if obtained:
+		_result_state = ResultState.REVIEW
+	elif GameState.is_discovered(card_data.id):
+		_result_state = ResultState.READY_TO_FINALIZE
+	else:
+		_result_state = ResultState.AWAITING_COLLECTION
+	var pending: bool = _result_state == ResultState.AWAITING_COLLECTION
 	_show_experiment_card(
 		PHOTO_NAOH if is_sodium else PHOTO_HYDROGEN,
 		"Hidróxido de Sódio (NaOH)" if is_sodium else "Gás Hidrogênio (H₂)",
 		NAOH_MODAL_BODY if is_sodium else HYDROGEN_MODAL_BODY,
-		"Fechar" if obtained else "Concluir Experimento",
-		NAOH_EQUATION if is_sodium else HYDROGEN_EQUATION
+		"Pegar carta" if pending else "Fechar",
+		NAOH_EQUATION if is_sodium else HYDROGEN_EQUATION,
+		_collect_card.bind(card_data) if pending else Callable()
 	)
 
 
-func _show_experiment_card(photo: Texture2D, title: String, body: String, action: String, equation: String = "") -> void:
+func _show_experiment_card(
+	photo: Texture2D, title: String, body: String, action: String,
+	equation: String = "", callback: Callable = Callable()
+) -> void:
 	var is_result: bool = not equation.is_empty()
+	_experiment_content.show()
+	_reward_content.hide()
+	_set_modal_dismissible(not callback.is_valid())
 	var preset: UITheme.WindowPreset = UITheme.WindowPreset.GOLDEN_DISCOVERY if is_result else UITheme.WindowPreset.LAB_CLEAN
 	_info_modal.set_preset(preset)
 	var palette: Dictionary = UITheme.get_preset_palette(preset)
@@ -1212,8 +1254,40 @@ func _show_experiment_card(photo: Texture2D, title: String, body: String, action
 	_modal_body_label.add_theme_color_override("default_color", palette["body"])
 
 	_info_modal.clear_actions()
-	_info_modal.add_action(action, func() -> void: _info_modal.close_modal(), true, Vector2(240.0, 46.0), 19)
+	_add_modal_action(action, callback)
 	_info_modal.open_modal(true)
+	_modal_action.grab_focus()
+
+
+func _add_modal_action(label: String, callback: Callable = Callable()) -> void:
+	_modal_action = _info_modal.add_action(label, callback, true, Vector2(240.0, 46.0), 19)
+	_modal_action.focus_mode = Control.FOCUS_ALL
+
+
+func _set_modal_dismissible(enabled: bool) -> void:
+	_info_modal.close_on_escape = enabled
+	_info_modal.close_on_backdrop_click = enabled
+	_info_modal.set_show_close_button(enabled)
+
+
+func _collect_card(card_data: DiscoveryCardData) -> void:
+	if _modal_stage != "result" or _result_state != ResultState.AWAITING_COLLECTION:
+		return
+	_result_state = ResultState.REVEALING
+	_modal_action.disabled = true
+	GameState.discover(card_data.id)
+	await get_tree().create_timer(0.10, false).timeout
+	_info_modal.clear_actions()
+	_experiment_content.hide()
+	_reward_content.show()
+	_discovery_card.reveal(card_data)
+
+
+func _on_card_reveal_finished() -> void:
+	_result_state = ResultState.READY_TO_FINALIZE
+	_set_modal_dismissible(true)
+	_add_modal_action("Fechar")
+	_modal_action.grab_focus()
 
 
 func _on_modal_closed() -> void:
@@ -1230,10 +1304,14 @@ func _on_modal_closed() -> void:
 				_open_reaction_result_modal("sodium")
 			else:
 				_play_cauldron_reaction_cutscene("sodium")
-		"hydrogen_result":
-			_finalize_discovery("zinc")
-		"naoh_result":
-			_finalize_discovery("sodium")
+		"result":
+			if _result_state == ResultState.READY_TO_FINALIZE:
+				_finalize_discovery(_result_material)
+			elif _result_state == ResultState.REVIEW:
+				var item: Dictionary = _materials[_result_material] as Dictionary
+				var material: Control = item["node"] as Control
+				if not material.position.is_equal_approx(item["origin_pos"]):
+					_return_material_to_origin(_result_material, 0.24)
 
 
 func _play_cauldron_reaction_cutscene(mat_id: String) -> void:
