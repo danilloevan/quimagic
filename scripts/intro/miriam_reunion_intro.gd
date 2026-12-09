@@ -51,7 +51,7 @@ const CAULDRON_DROP_RECT := Rect2(205.0, 232.0, 290.0, 190.0)
 const CAULDRON_REVIEW_RECT := Rect2(215.0, 265.0, 265.0, 140.0)
 
 # Botões padronizados (1280x720)
-const PLAY_BUTTON_RECT := Rect2(1034.0, 60.0, 54.0, 54.0)
+const PLAY_BUTTON_RECT := Rect2(1034.0, 12.0, 54.0, 54.0)
 const NEXT_BUTTON_RECT := Rect2(1042.0, 594.0, 206.0, 48.0)
 const HINT_ICON_RECT := Rect2(1064.5, 432.5, 38.0, 38.0)
 
@@ -68,21 +68,21 @@ const COLOR_NEXT_LOCKED_TEXT := Color("#475569")
 const COLOR_NEXT_NORMAL_BG := Color("#98F5FF")
 const COLOR_NEXT_HOVER_BG := Color("#C9FBFF")
 
-# Geometria dos balões na Fase 1 (sem cobrir rostos nem o Play/Pause em 1034,60,54x54)
+# Geometria dos balões do diálogo (1280x720)
 const HIDRA_TAIL_TARGET := Vector2(534.0, 224.0)
 const HIDRA_RECT_SHORT := Rect2(32.0, 48.0, 560.0, 146.0)
 const HIDRA_RECT_MEDIUM := Rect2(28.0, 26.0, 616.0, 186.0)
 const HIDRA_RECT_TALL := Rect2(24.0, 14.0, 636.0, 212.0)
 
-# Balão da Professora Miriam posicionado à direita abaixo de y=124 para não tocar o Play/Pause
-const MIRIAM_TAIL_TARGET := Vector2(822.0, 178.0)
-const MIRIAM_RECT_MEDIUM := Rect2(868.0, 128.0, 396.0, 198.0)
-const MIRIAM_RECT_TALL := Rect2(868.0, 124.0, 396.0, 226.0)
-const MIRIAM_RECT_SHORT := Rect2(868.0, 134.0, 396.0, 152.0)
+# Balões da Professora Miriam entre o Play/Pause e os sólidos da bancada
+const MIRIAM_TAIL_TARGET := Vector2(816.0, 178.0)
+const MIRIAM_RECT_MEDIUM := Rect2(838.0, 86.0, 428.0, 198.0)
+const MIRIAM_RECT_TALL := Rect2(838.0, 74.0, 428.0, 224.0)
+const MIRIAM_RECT_SHORT := Rect2(838.0, 108.0, 428.0, 154.0)
 
 # Balão de dica do botão roxo da bancada
 const HINT_BUBBLE_TEXT: String = "Arraste os materiais até a água no caldeirão e descubra a reação!"
-const HINT_BUBBLE_RECT := Rect2(826.0, 162.0, 430.0, 118.0)
+const HINT_BUBBLE_RECT := Rect2(836.0, 150.0, 430.0, 118.0)
 const HINT_TAIL_TARGET := Vector2(1083.5, 434.0)
 
 # Textos didáticos integrais das 2 janelas da reação do Zinco (janela descrevendo o reacao do zinco.png)
@@ -111,7 +111,7 @@ const DIALOGUE_LINES: Array[Dictionary] = [
 	},
 	{
 		"speaker": "miriam",
-		"rect": MIRIAM_RECT_TALL,
+		"rect": MIRIAM_RECT_MEDIUM,
 		"tail_side": SpeechBubble.TailSide.LEFT,
 		"tail_target": MIRIAM_TAIL_TARGET,
 		"text": "Bem... pelo visto, virei uma fada professora de Química! E, pelo jeito, estamos bem longe de casa. Mas como foi que viemos parar aqui?",
@@ -153,7 +153,7 @@ const DIALOGUE_LINES: Array[Dictionary] = [
 	},
 	{
 		"speaker": "miriam",
-		"rect": MIRIAM_RECT_MEDIUM,
+		"rect": MIRIAM_RECT_SHORT,
 		"tail_side": SpeechBubble.TailSide.LEFT,
 		"tail_target": MIRIAM_TAIL_TARGET,
 		"text": "Porque foi você quem nos trouxe até aqui! E, acredite, ainda estou muito brava com você!",
@@ -336,6 +336,7 @@ func _build_ui() -> void:
 	# Camada 6: Overlay de UI (HintIconButton, SpeechBubbles, Play/Pause, Próximo)
 	_ui_overlay = Control.new()
 	_ui_overlay.name = "UiOverlay"
+	_ui_overlay.z_index = 10
 	_ui_overlay.position = Vector2.ZERO
 	_ui_overlay.size = DESIGN_SIZE
 	_ui_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -346,6 +347,7 @@ func _build_ui() -> void:
 
 	_dialogue_controller = DialogueController.new()
 	_dialogue_controller.name = "DialogueController"
+	_dialogue_controller.z_index = 20
 	_dialogue_controller.anchor_mode = DialogueController.AnchorMode.SCREEN_RECT
 	_dialogue_controller.hide_bubble_on_finish = true
 	_dialogue_controller.auto_play_changed.connect(_on_controller_auto_play_changed)
@@ -669,6 +671,7 @@ func _build_hint_button() -> void:
 func _build_hint_bubble() -> void:
 	_hint_bubble = SPEECH_BUBBLE_SCENE.instantiate() as SpeechBubble
 	_hint_bubble.name = "ExperimentHintBubble"
+	_hint_bubble.z_index = 20
 	_hint_bubble.visible = false
 	_hint_bubble.clicked.connect(_hide_hint_bubble)
 	_ui_overlay.add_child(_hint_bubble)
