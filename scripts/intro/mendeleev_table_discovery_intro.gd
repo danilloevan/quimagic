@@ -2,18 +2,12 @@ extends Control
 
 ## Revela H, Na e Zn na tabela de Mendeleev antes da despedida na clareira.
 
-class DiscoveryCell:
-	var border: Panel
-	var core: TextureRect
-	var rays: TextureRect
-	var symbol: Label
-	var sparks: CPUParticles2D
-
 const NEXT_SCENE: String = "res://scenes/intro/mendeleev_map_handover_intro.tscn"
 const DESIGN_SIZE: Vector2 = Vector2(1280, 720)
 const ART_SIZE: Vector2 = Vector2(1140, 641)
-const BACKGROUND: Texture2D = preload("res://assets/sprites/intro/mendeleev_discovery/mendeleev_periodic_table_bg.png")
+const BACKGROUND: Texture2D = preload("res://assets/sprites/intro/mendeleev_discovery/mendeleev_room_board_bg.png")
 const FACE_PATCH: Texture2D = preload("res://assets/sprites/intro/mendeleev_discovery/mendeleev_eureka_face_patch.png")
+const SFX_DISCOVERY_PATH: String = "res://assets/audio/sfx_element_sparkle.ogg"
 const FADE_TIME: float = 0.45
 
 var _safe_frame: Control
@@ -21,7 +15,11 @@ var _fade: ColorRect
 var _face: TextureRect
 var _streaks: Control
 var _next_button: Button
-var _cells: Array[DiscoveryCell] = []
+var _discovery_sound: AudioStreamPlayer
+const PERIODIC_TABLE: PackedScene = preload("res://scenes/ui/components/periodic_table_parchment.tscn")
+const ELEMENT_IDS: Array[String] = ["H", "Na", "Zn"]
+
+var _periodic_table: PeriodicTableParchment
 var _additive: CanvasItemMaterial = CanvasItemMaterial.new()
 var _is_transitioning: bool = false
 
@@ -41,22 +39,24 @@ func _build_stage() -> void:
 	_safe_frame.clip_contents = true
 	var stage: Control = _make_layer(_safe_frame, "StageRoot")
 	stage.size = ART_SIZE
+	stage.clip_contents = true
 	stage.scale = DESIGN_SIZE / ART_SIZE
 	_add_texture(stage, "Background", BACKGROUND, Rect2(Vector2.ZERO, ART_SIZE))
 	_build_ambient(_make_layer(stage, "AmbientLayer"))
 	_build_reaction(_make_layer(stage, "MendeleevReactionLayer"))
-	var table: Control = _make_layer(stage, "PeriodicTableLayer")
-	var core_texture: ImageTexture = _make_light_texture(true)
-	var ray_texture: ImageTexture = _make_light_texture(false)
-	var serif: SystemFont = SystemFont.new()
-	serif.font_names = PackedStringArray(["Georgia", "DejaVu Serif", "serif"])
-	serif.font_weight = 700
-	_cells.append(_build_cell(table, "H", Rect2(409, 179, 61, 40), serif, core_texture, ray_texture))
-	_cells.append(_build_cell(table, "Na", Rect2(399, 273, 67, 34), serif, core_texture, ray_texture))
-	_cells.append(_build_cell(table, "Zn", Rect2(681, 312, 72, 33), serif, core_texture, ray_texture))
+	var mount: Control = _make_layer(stage, "PeriodicTableMount")
+	mount.position = Vector2(348, 0)
+	_periodic_table = PERIODIC_TABLE.instantiate() as PeriodicTableParchment
+	mount.add_child(_periodic_table)
+	_periodic_table.set_interactive(false)
 	_build_button(_make_layer(_safe_frame, "UiOverlay"))
 	_fade = _add_overlay("FadeOverlay", Color.BLACK)
 	_fade.z_index = 100
+	_discovery_sound = AudioStreamPlayer.new()
+	_discovery_sound.name = "SfxDiscoveryPlayer"
+	if ResourceLoader.exists(SFX_DISCOVERY_PATH):
+		_discovery_sound.stream = load(SFX_DISCOVERY_PATH) as AudioStream
+	add_child(_discovery_sound)
 
 
 func _sync_stage_transform() -> void:
@@ -110,84 +110,6 @@ func _build_reaction(layer: Control) -> void:
 		streak.add_child(outline)
 
 
-func _build_cell(table: Control, element: String, rect: Rect2, font: Font, core_texture: Texture2D, ray_texture: Texture2D) -> DiscoveryCell:
-	var slot: Control = _make_layer(table, "CellSlot_" + element)
-	slot.position = rect.position
-	slot.size = rect.size
-	var cell: DiscoveryCell = DiscoveryCell.new()
-	var border_style: StyleBoxFlat = StyleBoxFlat.new()
-	border_style.bg_color = Color(1, 0.75, 0.18, 0.12)
-	border_style.border_color = Color("#D97706")
-	border_style.set_border_width_all(2)
-	cell.border = Panel.new()
-	cell.border.name = "HighlightBorder"
-	cell.border.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cell.border.size = rect.size
-	cell.border.modulate.a = 0.0
-	cell.border.add_theme_stylebox_override("panel", border_style)
-	slot.add_child(cell.border)
-	var center: Vector2 = rect.size * 0.5
-	cell.core = _add_texture(slot, "CoreDiamondFlash", core_texture, Rect2(center - Vector2(57, 57), Vector2(114, 114)))
-	cell.rays = _add_texture(slot, "StarburstRays", ray_texture, Rect2(center - Vector2(71, 71), Vector2(142, 142)))
-	cell.core.material = _additive
-	cell.rays.material = _additive
-	cell.core.modulate.a = 0.0
-	cell.rays.modulate.a = 0.0
-	cell.symbol = Label.new()
-	cell.symbol.name = "ElementSymbolLabel"
-	cell.symbol.text = element
-	cell.symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cell.symbol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cell.symbol.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cell.symbol.add_theme_font_override("font", font)
-	cell.symbol.add_theme_font_size_override("font_size", 29)
-	cell.symbol.add_theme_color_override("font_color", Color("#1B1109"))
-	cell.symbol.size = rect.size
-	cell.symbol.pivot_offset = center
-	cell.symbol.modulate.a = 0.0
-	slot.add_child(cell.symbol)
-	cell.sparks = CPUParticles2D.new()
-	cell.sparks.name = "SparkParticles"
-	cell.sparks.position = center
-	cell.sparks.emitting = false
-	cell.sparks.one_shot = true
-	cell.sparks.amount = 22
-	cell.sparks.lifetime = 0.55
-	cell.sparks.explosiveness = 0.95
-	cell.sparks.spread = 180.0
-	cell.sparks.gravity = Vector2(0, 66)
-	cell.sparks.initial_velocity_min = 38.0
-	cell.sparks.initial_velocity_max = 115.0
-	cell.sparks.scale_amount_min = 1.4
-	cell.sparks.scale_amount_max = 3.2
-	cell.sparks.color = Color("#FFE78B")
-	cell.sparks.material = _additive
-	slot.add_child(cell.sparks)
-	return cell
-
-
-func _make_light_texture(diamond: bool) -> ImageTexture:
-	const EDGE: int = 96
-	var pixels: Image = Image.create(EDGE, EDGE, false, Image.FORMAT_RGBA8)
-	for y: int in range(EDGE):
-		for x: int in range(EDGE):
-			var point: Vector2 = (Vector2(x, y) + Vector2(0.5, 0.5)) / (EDGE * 0.5) - Vector2.ONE
-			var radius: float = point.length()
-			var power: float
-			if diamond:
-				power = pow(maxf(0.0, 1.0 - absf(point.x) - absf(point.y)), 1.65)
-			else:
-				var angle: float = point.angle()
-				var spoke: float = pow(0.5 + 0.5 * cos(10.0 * angle), 9.0)
-				var reach: float = 0.72 + 0.23 * sin(3.0 * angle + 0.4)
-				power = maxf(0.0, 1.0 - radius / reach) * spoke
-				power = maxf(power, pow(maxf(0.0, 1.0 - radius), 9.0))
-			var tint: Color = Color("#FFD000").lerp(Color.WHITE, smoothstep(0.37, 0.76, power))
-			tint.a = clampf(power * 1.65, 0.0, 1.0)
-			pixels.set_pixel(x, y, tint)
-	return ImageTexture.create_from_image(pixels)
-
-
 func _build_button(overlay: Control) -> void:
 	_next_button = Button.new()
 	_next_button.name = "NextButton"
@@ -225,18 +147,16 @@ func _play_sequence() -> void:
 	intro.tween_property(_fade, "color:a", 0.0, FADE_TIME)
 	intro.tween_interval(0.35)
 	await intro.finished
-	for index: int in range(_cells.size()):
-		var is_last: bool = index == _cells.size() - 1
-		await _reveal_cell(_cells[index], is_last)
+	for index: int in range(ELEMENT_IDS.size()):
+		var is_last: bool = index == ELEMENT_IDS.size() - 1
+		if _discovery_sound.stream:
+			_discovery_sound.pitch_scale = 1.0 + 0.08 * index
+			_discovery_sound.play()
+		_trigger_mendeleev_eureka(is_last)
+		await _periodic_table.reveal_element(ELEMENT_IDS[index])
 		if not is_last:
 			await get_tree().create_timer(0.20, false).timeout
 
-	var pulse: Tween = create_tween().set_loops().set_trans(Tween.TRANS_SINE)
-	for cell: DiscoveryCell in _cells:
-		pulse.parallel().tween_property(cell.border, "modulate:a", 0.75, 0.70)
-	pulse.chain().tween_property(_cells[0].border, "modulate:a", 1.0, 0.70)
-	for index: int in range(1, _cells.size()):
-		pulse.parallel().tween_property(_cells[index].border, "modulate:a", 1.0, 0.70)
 	_next_button.modulate.a = 0.0
 	_next_button.scale = Vector2.ONE * 0.92
 	_next_button.show()
@@ -247,36 +167,16 @@ func _play_sequence() -> void:
 	_next_button.disabled = false
 
 
-func _reveal_cell(cell: DiscoveryCell, is_last: bool) -> void:
-	cell.core.scale = Vector2.ONE * 0.5
-	cell.rays.scale = Vector2.ONE * 0.35
-	cell.symbol.scale = Vector2.ONE * 0.60
+func _trigger_mendeleev_eureka(is_last: bool) -> void:
 	_streaks.scale = Vector2.ONE * 0.30
-	var cycle: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	cycle.tween_property(cell.core, "modulate:a", 1.0, 0.25)
-	cycle.tween_property(cell.core, "scale", Vector2.ONE * 1.15, 0.25)
-	cycle.tween_property(cell.rays, "modulate:a", 0.95, 0.16).set_delay(0.25)
-	cycle.tween_property(cell.rays, "scale", Vector2.ONE * 1.30, 0.60).set_delay(0.25)
-	cycle.tween_property(cell.rays, "rotation_degrees", 15.0, 0.60).set_delay(0.25)
-	cycle.tween_callback(cell.sparks.restart).set_delay(0.25)
-	cycle.tween_property(cell.symbol, "modulate:a", 1.0, 0.12).set_delay(0.25)
-	cycle.tween_property(cell.symbol, "scale", Vector2.ONE * 1.08, 0.18).set_delay(0.25).set_trans(Tween.TRANS_BACK)
-	cycle.tween_property(cell.symbol, "scale", Vector2.ONE, 0.10).set_delay(0.43)
-	cycle.tween_property(_face, "modulate:a", 1.0, 0.10).set_delay(0.25)
-	cycle.tween_property(_streaks, "modulate:a", 1.0, 0.18).set_delay(0.25)
-	cycle.tween_property(_streaks, "scale", Vector2.ONE * 1.12, 0.13).set_delay(0.25).set_trans(Tween.TRANS_BACK)
-	cycle.tween_property(_streaks, "scale", Vector2.ONE, 0.32).set_delay(0.38).set_trans(Tween.TRANS_SINE)
-	cycle.tween_property(cell.core, "modulate:a", 0.0, 0.35).set_delay(0.85)
-	cycle.tween_property(cell.rays, "modulate:a", 0.0, 0.35).set_delay(0.85)
-	cycle.tween_property(cell.border, "modulate:a", 1.0, 0.35).set_delay(0.85)
-	if not is_last:
-		cycle.tween_property(_face, "modulate:a", 0.0, 0.20).set_delay(1.0)
-		cycle.tween_property(_streaks, "modulate:a", 0.0, 0.20).set_delay(1.0)
-	await cycle.finished
-	if is_last:
-		var settle: Tween = create_tween().set_parallel()
-		settle.tween_property(_face, "modulate:a", 0.0, 0.20).set_delay(0.30)
-		settle.tween_property(_streaks, "modulate:a", 0.0, 0.20).set_delay(0.30)
+	var reaction: Tween = create_tween().set_parallel()
+	reaction.tween_property(_face, "modulate:a", 1.0, 0.10).set_delay(0.25)
+	reaction.tween_property(_streaks, "modulate:a", 1.0, 0.18).set_delay(0.25)
+	reaction.tween_property(_streaks, "scale", Vector2.ONE * 1.12, 0.12).set_delay(0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	reaction.tween_property(_streaks, "scale", Vector2.ONE, 0.06).from(Vector2.ONE * 1.12).set_delay(0.37)
+	var settle_delay: float = 1.30 if is_last else 1.0
+	reaction.tween_property(_face, "modulate:a", 0.0, 0.20).from(1.0).set_delay(settle_delay)
+	reaction.tween_property(_streaks, "modulate:a", 0.0, 0.20).from(1.0).set_delay(settle_delay)
 
 
 func _on_next_pressed() -> void:

@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/periodic_table_parchment.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/intro/mendeleev_discovery/periodic_table_parchment_base.png" id="2_base"]
+
+[node name="PeriodicTableParchment" type="Control"]
+custom_minimum_size = Vector2(752, 470)
+offset_right = 752.0
+offset_bottom = 470.0
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="ParchmentBase" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 752.0
+offset_bottom = 470.0
+mouse_filter = 2
+texture = ExtResource("2_base")
+expand_mode = 1
+
+[node name="ParchmentGrid" type="Control" parent="."]
+layout_mode = 0
+mouse_filter = 2
