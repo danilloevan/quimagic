@@ -572,7 +572,7 @@ func _build_materials_layer() -> void:
 			"node_name": "MaterialSodiumHydroxide",
 			"texture": NAOH_TEX,
 			"origin_pos": NAOH_ORIGIN_POS,
-			"tooltip": "Hidróxido de Sódio (NaOH) — Arraste para testar",
+			"tooltip": "Sódio (Na) — Arraste para testar",
 		},
 	]
 
