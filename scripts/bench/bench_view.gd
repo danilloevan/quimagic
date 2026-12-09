@@ -121,8 +121,8 @@ func close_bench() -> void:
 
 func _build_ui() -> void:
 	_root_control = Control.new()
-	_root_control.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root_control)
+	_root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	# 1. Imagem de Fundo (1280x720)
 	var bg := TextureRect.new()
@@ -702,6 +702,8 @@ func _on_synthesize_pressed() -> void:
 
 			_status_label.text = "Sucesso! Você sintetizou %s (%s)!" % [ChemistryDB.name_of(product), ChemistryDB.formula_of(product)]
 			_status_label.add_theme_color_override("font_color", Color(0.4, 1.0, 0.4))
+			_shake_time = 0.0
+			_root_control.position = Vector2.ZERO
 			_card_modal.display(product, recipe)
 
 		"state_change":

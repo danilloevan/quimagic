@@ -293,7 +293,7 @@ func _on_credits_pressed() -> void:
 		"[center][b]QUIMAGIC — Master of Alchemical Wonders[/b]\n\n" +
 		"RPG educativo de alquimia e Química onde você ajuda o mago Mendeleev a reconstruir o conhecimento dos elementos!\n\n" +
 		"[b]Game Design:[/b] Hiago e Mariane\n" +
-		"[b]Programação:[/b] Danilo e Caio\n" +
+		"[b]Programação:[/b] Danillo e Caio\n" +
 		"[b]Ilustração e Arte:[/b] Mayrom\n" +
 		"[b]Gestão de Projeto:[/b] Bruna e Ravel[/center]"
 	)

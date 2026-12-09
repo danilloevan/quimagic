@@ -3,6 +3,8 @@
 ## Mandatory Operating Rules
 
 - **Clarify First:** If you have any questions ask me first. Do not assume or infer any ambiguity or unclear instructions.
+- **Spec Template:** When the user asks to create a spec, read `docs/specs/spec-template.md` before drafting and use it as the template.
+- **Reference Files in the Project Root:** Use videos, images, and text files provided in the project root solely as reference and inspiration. Store any asset or text used by the game in the appropriate project directory and reference it from there.
 
 ## Project Overview
 

@@ -253,7 +253,7 @@ func show_info(config: Dictionary) -> void:
 
 
 ## Abre o modal com animação suave de entrada (scale + alpha) e emite o sinal opened
-func open_modal(animate: bool = true) -> void:
+func open_modal(animate: bool = true, wait_for_layout: bool = false) -> void:
 	_kill_tween()
 	_is_closing = false
 	visible = true
@@ -262,9 +262,18 @@ func open_modal(animate: bool = true) -> void:
 
 	if animate and is_inside_tree():
 		modulate.a = 0.0
+		_modal_tween = create_tween()
+		if wait_for_layout:
+			# O CenterContainer reposiciona o painel e redefine sua escala ao ordenar os filhos.
+			var opening_tween: Tween = _modal_tween
+			opening_tween.pause()
+			await get_tree().process_frame
+			if not opening_tween.is_valid():
+				return
+			opening_tween.play()
 		_modal_panel.pivot_offset = _modal_panel.size * 0.5
 		_modal_panel.scale = Vector2(0.93, 0.93)
-		_modal_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_modal_tween.set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_modal_tween.tween_property(self, "modulate:a", 1.0, OPEN_ALPHA_DURATION)
 		_modal_tween.tween_property(_modal_panel, "scale", Vector2.ONE, OPEN_SCALE_DURATION)
 	else:

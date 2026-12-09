@@ -8,8 +8,12 @@ signal closed
 
 const ChemistryDB = preload("res://scripts/core/chemistry_db.gd")
 const BASE_MODAL_SCENE: PackedScene = preload("res://scenes/ui/components/base_modal.tscn")
+const PANEL_WIDTH: float = 460.0
+const PANEL_HEIGHT: float = 540.0
+const EDGE_MARGIN: float = 16.0
 
 var _modal: BaseModal
+var _scroll: ScrollContainer
 var _formula_label: Label
 var _name_label: Label
 var _equation_label: Label
@@ -17,9 +21,11 @@ var _lesson_label: Label
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_ui()
+	resized.connect(_update_panel_size)
+	_update_panel_size()
 	hide()
 
 
@@ -30,12 +36,19 @@ func _build_ui() -> void:
 	_modal.closed.connect(_on_modal_closed)
 	add_child(_modal)
 
-	_modal.set_min_panel_size(Vector2(460, 540))
 	_modal.set_title_font_size(18)
 	_modal.set_header("✦ NOVA CARTA QUÍMICA! ✦")
 	_modal.set_body_bbcode("")
 
-	var slot: VBoxContainer = _modal.get_content_slot()
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_modal.get_content_slot().add_child(_scroll)
+
+	var slot := VBoxContainer.new()
+	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slot.add_theme_constant_override("separation", 12)
+	_scroll.add_child(slot)
 
 	# Orbe com fórmula
 	var orb_center := CenterContainer.new()
@@ -56,7 +69,6 @@ func _build_ui() -> void:
 
 	_formula_label = Label.new()
 	_formula_label.text = "H₂O"
-	_formula_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_formula_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_formula_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_formula_label.add_theme_font_override("font", UITheme.PIXEL_FONT)
@@ -65,10 +77,12 @@ func _build_ui() -> void:
 	_formula_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_formula_label.add_theme_constant_override("outline_size", 8)
 	orb.add_child(_formula_label)
+	_formula_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_name_label = Label.new()
 	_name_label.text = "Água (Solvente Universal)"
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_name_label.add_theme_font_override("font", UITheme.PIXEL_FONT)
 	_name_label.add_theme_font_size_override("font_size", 22)
 	_name_label.add_theme_color_override("font_color", Color.WHITE)
@@ -94,6 +108,7 @@ func _build_ui() -> void:
 	_equation_label = Label.new()
 	_equation_label.text = "2 H + O → H₂O"
 	_equation_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_equation_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_equation_label.add_theme_font_override("font", UITheme.PIXEL_FONT)
 	_equation_label.add_theme_font_size_override("font_size", 16)
 	_equation_label.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
@@ -108,11 +123,13 @@ func _build_ui() -> void:
 	_lesson_label.add_theme_color_override("font_color", Color("#EBE6F5"))
 	slot.add_child(_lesson_label)
 
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	slot.add_child(spacer)
-
 	_modal.add_action("Guardar no Grimório", Callable(), true, Vector2(220, 44), 16)
+
+
+func _update_panel_size() -> void:
+	var width: float = minf(PANEL_WIDTH, size.x - 2.0 * EDGE_MARGIN)
+	var height: float = minf(PANEL_HEIGHT, size.y - 2.0 * EDGE_MARGIN)
+	_modal.set_min_panel_size(Vector2(maxf(0.0, width), maxf(0.0, height)))
 
 
 ## Preenche os dados da carta química descoberta e exibe o modal
@@ -123,7 +140,8 @@ func display(product_id: String, recipe: Dictionary) -> void:
 	_equation_label.text = String(recipe.get("equation", ""))
 	_lesson_label.text = String(recipe.get("lesson", sub.get("info", "")))
 	show()
-	_modal.open_modal(true)
+	_scroll.scroll_vertical = 0
+	_modal.open_modal(true, true)
 
 
 func _on_modal_closed() -> void:
